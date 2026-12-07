@@ -9,11 +9,13 @@
  * 忘记密码 → navigate('ForgotPassword')
  */
 import React, { useState, useRef, useEffect } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, SafeAreaView,
+  View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
   KeyboardAvoidingView,
   Keyboard, Alert, Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
@@ -31,6 +33,7 @@ type Mode = 'login' | 'register' | 'code';
 const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 
 export default function AuthScreen() {
+  const centeredContent = useCenteredContent(420);
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<any>();
   const { login: doLogin } = useAuth();
@@ -170,13 +173,14 @@ export default function AuthScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    // Stack header 已消费 top inset；这里只补左右（Duo rail）与底部
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.container}>
       {/* iOS：注册态 4 个输入框 + 提交按钮在下半屏，键盘弹出会盖住目标（Android 由 adjustResize 处理） */}
       <KeyboardAvoidingView
         style={styles.kav}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, centeredContent]} keyboardShouldPersistTaps="handled">
         <Text style={styles.appName}>ClosenAI</Text>
         <Text style={styles.subtitle}>{t('auth.subtitle')}</Text>
 

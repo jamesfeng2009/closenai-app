@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system';
+import { Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { arrayBufferToBase64 } from '../utils/base64';
 
@@ -21,7 +22,8 @@ export async function exportPdf(bytes: ArrayBuffer, fileName: string): Promise<v
   if (!(await Sharing.isAvailableAsync())) {
     throw new PdfUnavailableError();
   }
-  const dir = FileSystem.cacheDirectory;
+  // SDK 58 移除了 FileSystem.cacheDirectory，缓存目录改由 Paths.cache 提供
+  const dir = Paths.cache.uri;
   if (!dir) {
     throw new PdfUnavailableError();
   }

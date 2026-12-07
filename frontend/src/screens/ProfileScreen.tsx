@@ -13,6 +13,7 @@
  * 游客态（未登录）：展示登录引导 CTA，不加载用户资料。
  */
 import React, { useEffect, useState } from 'react';
+import { useResponsiveLayout, wideSectionGrid, wideGridHalf, wideGridFull } from '../theme/layout';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal, FlatList, Alert, TextInput,
 } from 'react-native';
@@ -52,6 +53,7 @@ export default function ProfileScreen({
   navigation: any;
   route?: { params?: { openDelete?: number } };
 }) {
+  const { isWide } = useResponsiveLayout();
   const { t, i18n } = useTranslation();
   const { isLoggedIn, logout, deleteMyAccount } = useAuth();
   const requireAuth = useRequireAuth();
@@ -374,9 +376,9 @@ export default function ProfileScreen({
   const currentLang = (i18n.language || 'en').slice(0, 2);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, isWide && wideSectionGrid]}>
       {/* User Info */}
-      <View style={styles.profileHeader}>
+      <View style={[styles.profileHeader, isWide && wideGridFull]}>
         <Text style={styles.avatar}>🧑</Text>
         <Text style={styles.name}>{profile?.name || t('profile.defaultName')}</Text>
         {profile?.mbti_type && (
@@ -385,7 +387,7 @@ export default function ProfileScreen({
       </View>
 
       {/* AI 与记忆 */}
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && wideGridHalf]}>
         <Text style={styles.sectionTitle}>{t('profile.sectionAI')}</Text>
         <TouchableOpacity style={styles.settingItem} onPress={() => navigation.navigate('Memories')}>
           <Text style={styles.settingIcon}>🧠</Text>
@@ -494,7 +496,7 @@ export default function ProfileScreen({
       </View>
 
       {/* 账号安全 */}
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && wideGridHalf]}>
         <Text style={styles.sectionTitle}>{t('profile.sectionAccount')}</Text>
         <TouchableOpacity style={styles.settingItem} onPress={() => setUsernameVisible(true)}>
           <Text style={styles.settingIcon}>👤</Text>
@@ -509,7 +511,7 @@ export default function ProfileScreen({
       </View>
 
       {/* 订阅 */}
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && wideGridHalf]}>
         <Text style={styles.sectionTitle}>{t('profile.sectionSubscription')}</Text>
         <TouchableOpacity
           style={styles.settingItem}
@@ -531,7 +533,7 @@ export default function ProfileScreen({
       </View>
 
       {/* 其他设置 */}
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && wideGridHalf]}>
         <Text style={styles.sectionTitle}>{t('profile.sectionOther')}</Text>
         <TouchableOpacity style={styles.settingItem} onPress={() => setLangVisible(true)}>
           <Text style={styles.settingIcon}>🌐</Text>
@@ -552,7 +554,7 @@ export default function ProfileScreen({
       </View>
 
       {/* 关于 AI（合规） */}
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && wideGridFull]}>
         <Text style={styles.sectionTitle}>{t('profile.sectionAboutAI')}</Text>
         <View style={styles.complianceItem}>
           <Text style={styles.settingIcon}>⚠️</Text>
@@ -595,12 +597,12 @@ export default function ProfileScreen({
       </View>
 
       {/* 退出登录：可逆操作，降为次级灰字，不与注销同权重 */}
-      <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
+      <TouchableOpacity style={[styles.logoutBtn, isWide && wideGridFull]} onPress={onLogout}>
         <Text style={styles.logoutText}>{t('profile.logout')}</Text>
       </TouchableOpacity>
 
       {/* 注销账号（合规：数据删除权）——独立危险区，描边与登出分离，先讲清不可逆 */}
-      <View style={styles.dangerSection}>
+      <View style={[styles.dangerSection, isWide && wideGridFull]}>
         <TouchableOpacity style={styles.deleteBtn} onPress={onDeleteAccount}>
           <Text style={styles.deleteText}>{t('profile.deleteAccount')}</Text>
         </TouchableOpacity>
@@ -608,7 +610,7 @@ export default function ProfileScreen({
       </View>
 
       {/* Version */}
-      <Text style={styles.version}>{t('profile.version')}</Text>
+      <Text style={[styles.version, isWide && wideGridFull]}>{t('profile.version')}</Text>
 
       {/* 语言选择 Modal */}
       <Modal

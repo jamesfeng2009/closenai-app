@@ -21,7 +21,10 @@ import { aiMessagesRepo } from './db/aiMessagesRepository';
 // App 前台不弹通知横幅（用户已在 App 内，主动消息不打断当前体验）
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
+    // SDK 58 / expo-notifications 58 起横幅与通知中心分开控制
     shouldShowAlert: false,
+    shouldShowBanner: false,
+    shouldShowList: false,
     shouldPlaySound: false,
     shouldSetBadge: false,
   }),

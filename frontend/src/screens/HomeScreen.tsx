@@ -39,6 +39,7 @@ import type {
   GrowthDashboard, MoodEmoji, OnThisDayCandidate, OnThisDayResponse, CurriculumWeekResponse,
 } from '../types';
 import { useTranslation } from 'react-i18next';
+import { useResponsiveLayout, useHingePresentation } from '../theme/layout';
 
 // 与后端 MOOD_MAP 严格一致（schemas.py: emoji 字段契约）
 const MOOD_EMOJIS: MoodEmoji[] = ['😊', '😌', '😰', '😢', '😡', '😴'];
@@ -97,6 +98,9 @@ function buildHeatCells(checkins: MoodCheckinRow[]): { date: string; emoji: stri
 
 export default function HomeScreen({ navigation }: { navigation: any }) {
   const { t } = useTranslation();
+  // 栏数只看窗口宽度；铰链只调「被理解时刻」的暖光强度（expo-hinge 官方口径）
+  const { isWide } = useResponsiveLayout();
+  const { warmBoost } = useHingePresentation();
   const { isLoggedIn } = useAuth();
   const requireAuth = useRequireAuth();
   const [dashboard, setDashboard] = useState<GrowthDashboard | null>(null);
@@ -397,7 +401,12 @@ export default function HomeScreen({ navigation }: { navigation: any }) {
 
   return (
     <>
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[styles.content, isWide && styles.contentWide]}
+      >
+        {/* 左栏：情绪落点（回忆 / 主题旅程 / 签到）。窄屏时两栏塌成单列，顺序不变。 */}
+        <View style={isWide ? styles.wideColumn : styles.narrowColumn}>
       {/* 日期 + 问候 */}
       <View style={styles.header}>
         <Text style={styles.date}>{dashboard?.date || '...'}</Text>
@@ -407,7 +416,7 @@ export default function HomeScreen({ navigation }: { navigation: any }) {
       {/* 记忆考古 · 首页每日主位（C4 / §10.1 ①「N 年前的今天，你在想什么」）
           内容全是用户自己的历史原话，零 LLM；周年判定取服务端 years_ago，前端不自算日期 */}
       {visibleCards.length > 0 && (
-        <View style={styles.dailyCard}>
+        <View style={[styles.dailyCard, warmBoost && styles.dailyCardWarm]}>
           <View style={styles.dailyCardHeader}>
             <Text style={styles.dailyCardKicker}>
               🕰️ {t(ARCHIVE_TITLE_KEY, {
@@ -706,7 +715,10 @@ export default function HomeScreen({ navigation }: { navigation: any }) {
           </TouchableOpacity>
         )}
       </View>
+        </View>
 
+        {/* 右栏：工具区（指标 / 洞察 / 记录延续 / 画像）。宽屏与情绪卡分区，不铺满拉伸。 */}
+        <View style={isWide ? styles.wideColumn : styles.narrowColumn}>
       {/* Growth This Week（点击进入高级洞察页 P1-F03） */}
       <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('Insights')}>
         <View style={styles.cardHeader}>
@@ -791,6 +803,7 @@ export default function HomeScreen({ navigation }: { navigation: any }) {
           {dashboard?.mbti_type || '—'} · {t('home.personalityDesc')}
         </Text>
       </TouchableOpacity>
+        </View>
       </ScrollView>
 
       {/* F2 · PRD §5.20 揭幕动画：一次性庆祝遮罩（淡入→停留→淡出，不可交互） */}
@@ -821,10 +834,14 @@ export default function HomeScreen({ navigation }: { navigation: any }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bgPrimary },
   content: { padding: Spacing.lg, paddingBottom: 80 },
+  // Duo 展开 / 宽窗口：单 ScrollView 内两栏并排，滚动位置与状态共用，折叠时不丢
+  contentWide: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.lg },
+  narrowColumn: { width: '100%' },
+  wideColumn: { flex: 1, minWidth: 0 },
   loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.bgPrimary },
   // F2 揭幕动画遮罩：盖住整屏，深色底 + 金色文案（与 Splash/主题同色系）
   revealOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(5,5,8,0.92)',
   },
@@ -847,6 +864,14 @@ const styles = StyleSheet.create({
   dailyCard: {
     backgroundColor: 'rgba(99,102,241,0.06)', borderWidth: 1, borderColor: 'rgba(99,102,241,0.15)',
     borderRadius: BorderRadius.xl, padding: Spacing.md, marginBottom: Spacing.md,
+  },
+  // 完全展开时回忆卡才加暖边：hinge 只调温度，不决定栏数与内容
+  dailyCardWarm: {
+    borderColor: Colors.borderWarm,
+    shadowColor: Colors.warm400,
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    elevation: 6,
   },
   dailyCardHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',

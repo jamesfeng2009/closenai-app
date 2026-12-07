@@ -12,10 +12,11 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, KeyboardAvoidingView,
-  Platform, ActivityIndicator, Alert,
+  Platform, ActivityIndicator, Alert, type ScrollViewInstance,
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Colors, Spacing, FontSize, LineHeight, BorderRadius } from '../theme/colors';
+import { useResponsiveLayout } from '../theme/layout';
 import {
   streamChat, moodCheckin, getGrowthDashboard,
   generateReflectionDraft, saveReflection, getUserProfile, setAiConsent, ApiError,
@@ -86,10 +87,25 @@ function sortByCreatedAtAsc(msgs: Message[]): Message[] {
 
 export default function ReflectScreen() {
   const { t } = useTranslation();
+  // 宽屏下气泡按「本栏」宽度算，不按整窗；折叠回窄屏恢复原 80% 口径
+  const { contentWidth, isWide } = useResponsiveLayout();
+  const columnWidth = isWide ? (contentWidth - 20) / 2 : contentWidth;
+  const bubbleMaxWidth = Math.min(columnWidth * 0.8, 560);
   const navigation = useNavigation<any>();
   const { isLoggedIn } = useAuth();
   const requireAuth = useRequireAuth();
   const [messages, setMessages] = useState<Message[]>([]);
+  // 侧栏只聚合已有消息里的记忆依据与草稿状态，不新增数据源
+  const sidecarRefs: Array<{ memory_id: string; excerpt: string; created_at?: string | null }> = [];
+  const seenRefs = new Set<string>();
+  for (const msg of messages) {
+    for (const ref of msg.memoryRefs ?? []) {
+      if (seenRefs.has(ref.memory_id)) continue;
+      seenRefs.add(ref.memory_id);
+      sidecarRefs.push(ref);
+    }
+  }
+  const draftCount = messages.filter((m) => m.isDraft).length;
   const [input, setInput] = useState('');
   const [showMoodPanel, setShowMoodPanel] = useState(false);
   // 签到附一句话（D-G8）：只服务这一个弹层，签到成功即清空，不留成常驻草稿
@@ -110,7 +126,7 @@ export default function ReflectScreen() {
   const [activePrompt, setActivePrompt] = useState<ReflectionPrompt | null>(null);
   const [promptVersion, setPromptVersion] = useState('');
   const [promptSaving, setPromptSaving] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const cancelStreamRef = useRef<(() => void) | null>(null);
   // 签到请求的连点守卫（P2 #25）：状态更新要等下一次渲染，同一帧的第二次
   // 点击读到的还是旧值，必须用 ref 同步占位。
@@ -619,13 +635,15 @@ export default function ReflectScreen() {
       <ScrollView
         ref={scrollRef}
         style={styles.messages}
+        contentContainerStyle={[styles.messagesContent, isWide && styles.messagesContentWide]}
         onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
       >
+        <View style={isWide ? styles.reflectColumnWide : styles.reflectColumnNarrow}>
         <Text style={styles.modeLabel}>{t('reflect.modeLabel')}</Text>
         {messages.map((msg) => (
           <View key={msg.id} style={[styles.msgRow, msg.role === 'user' && styles.msgRowUser]}>
             {msg.role === 'ai' && <Text style={styles.avatar}>✨</Text>}
-            <View style={[styles.bubble, msg.role === 'user' ? styles.bubbleUser : styles.bubbleAi, msg.isDraft && styles.bubbleDraft]}>
+            <View style={[styles.bubble, { maxWidth: bubbleMaxWidth }, msg.role === 'user' ? styles.bubbleUser : styles.bubbleAi, msg.isDraft && styles.bubbleDraft]}>
               <Text style={[styles.bubbleText, msg.role === 'user' && styles.bubbleTextUser]}>
                 {msg.content}
               </Text>
@@ -669,6 +687,32 @@ export default function ReflectScreen() {
             </View>
           </View>
         ))}
+        </View>
+
+        {/* 宽屏侧栏：把气泡里的依据与草稿状态并到右侧，左侧对话保持原顺序。
+            纯冷光——这是数据密集区，不套暖光玻璃卡。 */}
+        {isWide && (
+          <View style={styles.evidenceSidecar}>
+            <Text style={styles.sidecarTitle}>
+              {t('reflect.memoryRefs', { n: sidecarRefs.length, arrow: '' })}
+            </Text>
+            {sidecarRefs.length === 0 && (
+              <Text style={styles.sidecarEmpty}>—</Text>
+            )}
+            {sidecarRefs.map((ref) => (
+              <Text key={ref.memory_id} style={styles.sidecarRef}>
+                「{ref.excerpt}」
+                {!!ref.created_at &&
+                  ` · ${new Date(ref.created_at).toLocaleDateString()}`}
+              </Text>
+            ))}
+            <Text style={styles.sidecarDraft}>
+              {draftCount > 0
+                ? `${t('reflect.saveDraft')} · ${draftCount}`
+                : t('common.done')}
+            </Text>
+          </View>
+        )}
       </ScrollView>
 
       {/* 提示库入口（KG-26）：面板只读静态内容，游客也能打开看；真正写库由「存为反思」拦 */}
@@ -805,11 +849,35 @@ const styles = StyleSheet.create({
   moodQuickBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
   moodQuickEmoji: { fontSize: 24 },
   messages: { flex: 1, padding: Spacing.lg },
+  // 双栏：同一 ScrollView 内左右并排，折叠时 State 与滚动位置不丢
+  messagesContent: { flexDirection: 'column' },
+  messagesContentWide: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.lg },
+  reflectColumnNarrow: { width: '100%' },
+  reflectColumnWide: { flex: 1, minWidth: 0 },
+  evidenceSidecar: {
+    width: '42%', maxWidth: 300, minWidth: 0,
+    borderLeftWidth: 1, borderLeftColor: Colors.borderLight,
+    paddingLeft: Spacing.md,
+  },
+  sidecarTitle: {
+    fontSize: FontSize.sm, fontWeight: '600', color: Colors.textSecondary,
+    marginBottom: Spacing.sm,
+  },
+  sidecarEmpty: { fontSize: FontSize.sm, color: Colors.textTertiary },
+  sidecarRef: {
+    fontSize: FontSize.sm, color: Colors.textSecondary,
+    lineHeight: LineHeight.small, marginBottom: Spacing.sm,
+  },
+  sidecarDraft: {
+    fontSize: FontSize.sm, color: Colors.textTertiary,
+    marginTop: Spacing.sm, paddingTop: Spacing.sm,
+    borderTopWidth: 1, borderTopColor: Colors.borderLight,
+  },
   modeLabel: { fontSize: FontSize.sm, color: Colors.textTertiary, textAlign: 'center', marginBottom: 12 },
   msgRow: { flexDirection: 'row', marginBottom: 12, alignItems: 'flex-start' },
   msgRowUser: { justifyContent: 'flex-end' },
   avatar: { fontSize: 20, marginRight: 8, marginTop: 4 },
-  bubble: { maxWidth: '80%', padding: 12, paddingHorizontal: 16, borderRadius: 18 },
+  bubble: { padding: 12, paddingHorizontal: 16, borderRadius: 18 },
   bubbleAi: { backgroundColor: Colors.bgTertiary, borderWidth: 1, borderColor: Colors.borderLight, borderBottomLeftRadius: 4 },
   bubbleUser: { backgroundColor: Colors.accent800, borderBottomRightRadius: 4 },
   bubbleDraft: {

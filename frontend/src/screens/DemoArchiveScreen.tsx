@@ -11,6 +11,7 @@
  * - 文案不写死数字：断言卡上的每个数字都由 buildDemoArchive 反算后作为参数注入。
  */
 import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
 } from 'react-native';
@@ -33,6 +34,7 @@ const MOOD_COLORS: Record<number, string> = {
 };
 
 export default function DemoArchiveScreen({ onClose }: { onClose: () => void }) {
+  const centeredContent = useCenteredContent(560);
   const { t } = useTranslation();
   const archive = useMemo(() => buildDemoArchive(), []);
   const [completed, setCompleted] = useState(false);
@@ -75,7 +77,7 @@ export default function DemoArchiveScreen({ onClose }: { onClose: () => void }) 
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, centeredContent]}
         onScroll={onScroll}
         scrollEventThrottle={16}
       >

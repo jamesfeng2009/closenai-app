@@ -13,6 +13,7 @@
  *   source_id 从库里取，所以预览与卡同源；AI 整理出来的那条会被后端拒（40405 → pdf.failed.notOriginal）。
  */
 import React, { useEffect, useState } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Share,
 } from 'react-native';
@@ -56,6 +57,7 @@ export default function ShareCardScreen({
     };
   };
 }) {
+  const centeredContent = useCenteredContent(520);
   const { t } = useTranslation();
   // 从首页考古卡带 memory_id 进来时直达回忆卡；手输/深链缺参也只回到 classic，不猜一条记忆
   const [variant, setVariant] = useState<ShareCardVariant>(
@@ -216,7 +218,7 @@ export default function ShareCardScreen({
   const canExportQuote = !!route?.params?.source_type && !!route?.params?.source_id && !!quoteText;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, centeredContent]}>
       {/* 变体选择（PRD §6：可生成多张名片挑选分享） */}
       <View style={styles.variantRow}>
         {VARIANTS.map((v) => (

@@ -14,6 +14,7 @@
  * 合规 5.1.2(i) 要求先取得同意，同意后自动续上原流程。
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
@@ -35,6 +36,7 @@ import { useTranslation } from 'react-i18next';
 const CODE_AI_CONSENT_REQUIRED = 40303;
 
 export default function BedtimeReviewScreen({ navigation }: { navigation: any }) {
+  const centeredContent = useCenteredContent(560);
   const { t } = useTranslation();
   const [phase, setPhase] = useState<BedtimePhase>('step1');
   const [loading, setLoading] = useState(true);
@@ -182,7 +184,7 @@ export default function BedtimeReviewScreen({ navigation }: { navigation: any })
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, centeredContent]}>
       {/* 窗口标签：固定时点与「零输入也能开始」是这一屏的定位，不是装饰 */}
       <View style={styles.pillRow}>
         <Text style={styles.pill}>{t('bedtime.windowTag')}</Text>

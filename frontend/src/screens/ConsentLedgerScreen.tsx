@@ -11,6 +11,7 @@
  * - core_service 不给撤回按钮：它随账号存续，撤回语义等同注销（在别处走注销流程）。
  */
 import React, { useCallback, useState } from 'react';
+import { useResponsiveLayout, wideSectionGrid, wideGridHalf, wideGridFull } from '../theme/layout';
 import {
   ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
@@ -28,6 +29,7 @@ function statusKey(item: ConsentLedgerItem): string {
 }
 
 export default function ConsentLedgerScreen() {
+  const { isWide } = useResponsiveLayout();
   const { t } = useTranslation();
   const { isLoggedIn } = useAuth();
   const [ledger, setLedger] = useState<ConsentLedger | null>(null);
@@ -76,11 +78,11 @@ export default function ConsentLedgerScreen() {
     : [];
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.pageTitle}>{t('consentLedger.title')}</Text>
-      <Text style={styles.intro}>{t('consentLedger.intro')}</Text>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, isWide && wideSectionGrid]}>
+      <Text style={[styles.pageTitle, isWide && wideGridFull]}>{t('consentLedger.title')}</Text>
+      <Text style={[styles.intro, isWide && wideGridFull]}>{t('consentLedger.intro')}</Text>
       {ledger && (
-        <Text style={styles.version}>
+        <Text style={[styles.version, isWide && wideGridFull]}>
           {t('consentLedger.version', { version: ledger.version })}
         </Text>
       )}
@@ -96,7 +98,7 @@ export default function ConsentLedgerScreen() {
         const grantDate = item.granted_at ? toLocalDate(item.granted_at) : null;
         const revokeDate = item.revoked_at ? toLocalDate(item.revoked_at) : null;
         return (
-          <View key={`${item.purpose}-${item.version}`} style={styles.row} testID={`consent-${item.purpose}`}>
+          <View key={`${item.purpose}-${item.version}`} style={[styles.row, isWide && wideGridHalf]} testID={`consent-${item.purpose}`}>
             <View style={styles.rowBody}>
               <Text style={styles.label}>
                 {t(`consentLedger.purposes.${item.purpose}`, { defaultValue: item.purpose })}

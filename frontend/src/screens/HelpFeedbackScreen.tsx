@@ -5,6 +5,7 @@
  * - 反馈邮箱行（mailto: 外链，失败降级 Alert 提示邮箱地址）
  */
 import React, { useState } from 'react';
+import { useResponsiveLayout, wideSectionGrid, wideGridHalf, wideGridFull } from '../theme/layout';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Linking,
 } from 'react-native';
@@ -22,6 +23,7 @@ const FAQ_ITEMS = [
 ] as const;
 
 export default function HelpFeedbackScreen() {
+  const { isWide } = useResponsiveLayout();
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState<number | null>(null);
 
@@ -35,11 +37,11 @@ export default function HelpFeedbackScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.pageTitle}>{t('profile.help')}</Text>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, isWide && wideSectionGrid]}>
+      <Text style={[styles.pageTitle, isWide && wideGridFull]}>{t('profile.help')}</Text>
 
       {/* FAQ */}
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && wideGridHalf]}>
         <Text style={styles.sectionTitle}>{t('help.sectionFaq')}</Text>
         {FAQ_ITEMS.map((item, index) => {
           const isOpen = expanded === index;
@@ -59,7 +61,7 @@ export default function HelpFeedbackScreen() {
       </View>
 
       {/* 联系反馈 */}
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && wideGridHalf]}>
         <TouchableOpacity style={styles.settingItem} onPress={onContact}>
           <Text style={styles.settingIcon}>✉️</Text>
           <Text style={styles.settingLabel}>{t('help.contact')}</Text>

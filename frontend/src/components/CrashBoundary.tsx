@@ -13,7 +13,8 @@
  *   兜底页与「重试」完全可用。
  */
 import React from 'react';
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { ErrorBoundary } from '@sentry/react-native';
 
@@ -27,7 +28,7 @@ export default function CrashBoundary({ children }: { children: React.ReactNode 
     <ErrorBoundary
       onError={() => flushMonitoring()}
       fallback={({ resetError }) => (
-        <SafeAreaView style={styles.wrap}>
+        <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.wrap}>
           <View style={styles.card}>
             <Text style={styles.title}>{t('errors.crashTitle')}</Text>
             <Text style={styles.body}>{t('errors.crashBody')}</Text>

@@ -7,6 +7,7 @@
  * - 左滑/长按删除单条记忆（用户数据删除权）
  */
 import React, { useCallback, useState } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert,
   Modal, TextInput, ScrollView,
@@ -35,6 +36,7 @@ const MEMORY_CATEGORIES: Memory['category'][] = ['values', 'preference', 'relati
 const MEMORY_MAX_LENGTH = 4000;
 
 export default function MemoriesScreen({ navigation }: { navigation: any }) {
+  const centeredContent = useCenteredContent(620);
   const { t } = useTranslation();
   const { isLoggedIn } = useAuth();
   const requireAuth = useRequireAuth();
@@ -229,7 +231,7 @@ export default function MemoriesScreen({ navigation }: { navigation: any }) {
       <FlatList
         data={visible}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, centeredContent]}
         ListHeaderComponent={
           <View>
             {/* 语义检索（P2 #30）：只改显示集合，不改 memories 这条真源 */}

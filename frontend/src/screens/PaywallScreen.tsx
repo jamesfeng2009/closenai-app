@@ -14,6 +14,7 @@
  * Expo Go 中购买按钮显示环境不可用提示。
  */
 import React, { useEffect, useState } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Linking,
 } from 'react-native';
@@ -122,6 +123,7 @@ function pdfFailureReason(e: unknown): string {
 type BadgeTone = 'current' | 'upgrade' | 'downgrade';
 
 export default function PaywallScreen() {
+  const centeredContent = useCenteredContent(560);
   const { t } = useTranslation();
   const [status, setStatus] = useState<SubscriptionStatus | null>(null);
   // 服务端不可达时的「上次看到的界面」（Tier 3 展示副本；纯展示，不参与任何权益判断）
@@ -405,7 +407,7 @@ export default function PaywallScreen() {
   const yearlySave = savePercent(selectedTier);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, centeredContent]}>
       <Text style={styles.hero}>⭐</Text>
       <Text style={styles.title}>{t('paywall.title')}</Text>
       <Text style={styles.subtitle}>{t('paywall.subtitle')}</Text>
@@ -802,7 +804,7 @@ const styles = StyleSheet.create({
   compareSampleBoxPro: { backgroundColor: 'rgba(255,215,0,0.06)' },
   compareSample: { fontSize: FontSize.md, color: Colors.textSecondary, lineHeight: 20 },
   compareSamplePro: { color: Colors.textPrimary },
-  compareBlur: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  compareBlur: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   compareLock: { fontSize: FontSize.sm, fontWeight: '600', color: Colors.gold400 },
   // 自动续订声明（3.1.2）：紧随订阅按钮，字号小但不可省略
   renewNote: {

@@ -6,10 +6,12 @@
  * 成功后提示并回登录页
  */
 import React, { useState, useRef, useEffect } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, SafeAreaView,
+  View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
   KeyboardAvoidingView, Alert, Keyboard, Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 
@@ -17,6 +19,7 @@ import { Colors, Spacing, FontSize, BorderRadius } from '../theme/colors';
 import { forgotPassword, resetPassword, ApiError } from '../services/api';
 
 export default function ForgotPasswordScreen() {
+  const centeredContent = useCenteredContent(420);
   const { t } = useTranslation();
   const navigation = useNavigation<any>();
 
@@ -108,13 +111,14 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    // Stack header 已消费 top inset；这里只补左右（Duo rail）与底部
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.container}>
       {/* iOS：验证码 + 两次密码输入都在屏幕下半部，键盘弹出会盖住下一步按钮 */}
       <KeyboardAvoidingView
         style={styles.kav}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, centeredContent]} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{t('auth.resetPassword')}</Text>
         <Text style={styles.stepText}>
           {step === 1 ? t('auth.resetStep1') : t('auth.resetStep2')}

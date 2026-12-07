@@ -7,6 +7,7 @@
  *   数据导出（T1-01：全部个人数据打包带走）、数据删除说明（注销路径指引）
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useResponsiveLayout, wideSectionGrid, wideGridHalf, wideGridFull } from '../theme/layout';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Linking,
 } from 'react-native';
@@ -36,6 +37,7 @@ const EXPORT_POLL_MS = 10_000;
 const BLOCKING_EXPORT_STATUSES = ['queued', 'running'];
 
 export default function PrivacySecurityScreen() {
+  const { isWide } = useResponsiveLayout();
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { isLoggedIn } = useAuth();
@@ -157,11 +159,11 @@ export default function PrivacySecurityScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.pageTitle}>{t('profile.privacy')}</Text>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, isWide && wideSectionGrid]}>
+      <Text style={[styles.pageTitle, isWide && wideGridFull]}>{t('profile.privacy')}</Text>
 
       {/* 法律条款 */}
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && wideGridHalf]}>
         <Text style={styles.sectionTitle}>{t('privacy.sectionLegal')}</Text>
         <TouchableOpacity style={styles.settingItem} onPress={() => openLink(PRIVACY_POLICY_URL)}>
           <Text style={styles.settingIcon}>🔒</Text>
@@ -176,7 +178,7 @@ export default function PrivacySecurityScreen() {
       </View>
 
       {/* 你的数据 */}
-      <View style={styles.section}>
+      <View style={[styles.section, isWide && wideGridHalf]}>
         <Text style={styles.sectionTitle}>{t('privacy.sectionData')}</Text>
         {isLoggedIn && (
           <View style={styles.settingItem}>

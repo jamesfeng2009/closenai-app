@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Colors, Spacing, FontSize, LineHeight, BorderRadius } from '../theme/colors';
+import { useResponsiveLayout } from '../theme/layout';
 import { getPersonalityProfile, listReflections } from '../services/api';
 import type { PersonalityProfile } from '../types';
 import { personalityProfileRepo } from '../services/db/personalityProfileRepository';
@@ -53,6 +54,10 @@ function profileStateToRow(p: PersonalityProfile) {
 
 export default function ExploreScreen({ navigation }: { navigation: any }) {
   const { t } = useTranslation();
+  // 宽屏下三个入口格不跟着窗口拉伸，保持和窄屏接近的阅读宽度
+  const { isWide } = useResponsiveLayout();
+  // 宽屏：画像主区在左，入口侧栏在右；入口格改为纵排，避免横排被窗口拉伸
+  const exploreTileStyle = isWide ? { width: '100%' as const, maxWidth: 280 } : undefined;
   const { isLoggedIn } = useAuth();
   const [profile, setProfile] = useState<PersonalityProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -134,9 +139,14 @@ export default function ExploreScreen({ navigation }: { navigation: any }) {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.content, isWide && styles.contentWide]}
+    >
       <Text style={styles.title}>{t('explore.title')}</Text>
 
+      {/* 左栏：画像主体。审核第一眼仍是人格心理学，不是占星。 */}
+      <View style={isWide ? styles.wideColumn : styles.narrowColumn}>
       {failed && !profile && (
         <View style={styles.failBox}>
           <Text style={styles.failText}>{t('common.loadFailed')}</Text>
@@ -225,13 +235,16 @@ export default function ExploreScreen({ navigation }: { navigation: any }) {
           ))
         )}
       </View>
+      </View>
 
+      {/* 右栏：可选入口。宽屏纵排，窄屏接在画像下方。 */}
+      <View style={isWide ? styles.wideColumn : styles.narrowColumn}>
       {/* 更多探索 */}
       <View style={styles.moreSection}>
         <Text style={styles.sectionTitle}>{t('explore.moreTitle')}</Text>
-        <View style={styles.exploreGrid}>
+        <View style={isWide ? styles.exploreGridWide : styles.exploreGrid}>
           <TouchableOpacity
-            style={styles.exploreTile}
+            style={[styles.exploreTile, exploreTileStyle]}
             onPress={() => navigation.navigate('ShareCard')}
           >
             <Text style={styles.tileIcon}>🃏</Text>
@@ -239,7 +252,7 @@ export default function ExploreScreen({ navigation }: { navigation: any }) {
             <Text style={styles.tileDesc}>{t('explore.personCardDesc')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.exploreTile}
+            style={[styles.exploreTile, exploreTileStyle]}
             onPress={() => navigation.navigate('GrowthRecords')}
           >
             <Text style={styles.tileIcon}>📖</Text>
@@ -249,7 +262,7 @@ export default function ExploreScreen({ navigation }: { navigation: any }) {
           {/* KG-27：情绪统计原本只在 Insights 屏里，而 Insights 挂在洞察流里、没有直达入口。
               这块格子把它变成一次点击可达；带 initialSection 直接落到那张卡。 */}
           <TouchableOpacity
-            style={styles.exploreTile}
+            style={[styles.exploreTile, exploreTileStyle]}
             accessibilityRole="button"
             onPress={() => navigation.navigate('Insights', { initialSection: 'mood' })}
           >
@@ -259,6 +272,7 @@ export default function ExploreScreen({ navigation }: { navigation: any }) {
           </TouchableOpacity>
         </View>
       </View>
+      </View>
     </ScrollView>
   );
 }
@@ -267,6 +281,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bgPrimary },
   flex1: { flex: 1 },
   content: { padding: Spacing.lg, paddingBottom: 80 },
+  contentWide: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.lg },
+  narrowColumn: { width: '100%' },
+  wideColumn: { flex: 1, minWidth: 0 },
   loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.bgPrimary },
   title: { fontSize: FontSize.title, fontWeight: '600', color: Colors.textPrimary, marginBottom: Spacing.md },
   // 我的反思（本地数据渲染；内容区填满可用空间，不做大留白）
@@ -320,7 +337,8 @@ const styles = StyleSheet.create({
   stageActive: { color: '#C084FC' },
   moreSection: { marginTop: Spacing.md },
   sectionTitle: { fontSize: FontSize.title, fontWeight: '600', color: Colors.textPrimary, marginBottom: Spacing.md },
-  exploreGrid: { flexDirection: 'row', gap: Spacing.md },
+  exploreGrid: { flexDirection: 'row', gap: Spacing.md, flexWrap: 'wrap' },
+  exploreGridWide: { flexDirection: 'column', gap: Spacing.md },
   exploreTile: {
     flex: 1, alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.03)',

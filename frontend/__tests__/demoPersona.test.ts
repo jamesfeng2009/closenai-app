@@ -284,8 +284,9 @@ describe('演示档案：游客态隔离', () => {
   /** 屏幕只准 import 视图依赖 + analytics（事件口径要求），本地只准碰 colors 与数据层。 */
   it('展示层除 analytics 外不发请求，也没有任何路由跳转能力', () => {
     const local = Array.from(new Set(importsOf(screenSrc).filter((s) => s.startsWith('..'))));
+    // theme/layout 是纯宽度收敛 hook：不发请求、不导航，不破坏游客态隔离
     expect(local.sort()).toEqual(
-      ['../config/demoPersona', '../services/analytics', '../theme/colors'].sort(),
+      ['../config/demoPersona', '../services/analytics', '../theme/colors', '../theme/layout'].sort(),
     );
     expect(screenSrc).not.toMatch(/\bnavigate\(|\bnavigation\b|useNavigation/);
     expect(screenSrc).not.toMatch(/MessagesScreen|ReflectScreen|ChatScreen/);

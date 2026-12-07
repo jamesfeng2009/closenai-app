@@ -46,7 +46,7 @@ export default function InsightBlurGate({ locked, onPressUnlock, children }: Pro
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: 'flex-end',
     alignItems: 'center',
     paddingBottom: Spacing.md,

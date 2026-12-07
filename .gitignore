@@ -37,6 +37,10 @@ node_modules/
 dist/
 web-build/
 .expo-shared/
+# `expo prebuild` 生成的原生工程是 CNG 产物，不是源码；提交会让补丁在下次 prebuild 时丢失。
+# 需要改原生配置时改 app.json / plugin 或写 config plugin。
+frontend/ios/
+frontend/android/
 *.tsbuildinfo
 npm-debug.*
 yarn-error.log

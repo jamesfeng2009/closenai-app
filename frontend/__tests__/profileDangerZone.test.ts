@@ -55,7 +55,7 @@ describe('个人页：登出与注销的权重分级', () => {
   });
 
   it('注销账号独立成分组（dangerSection），按钮与提示同框', () => {
-    const block = snippet(rel, 'dangerSection}', 1, 6);
+    const block = snippet(rel, 'styles.dangerSection', 0, 7);
     expect(block).toContain('styles.deleteBtn');
     expect(block).toContain('onDeleteAccount');
     expect(block).toContain("t('profile.deleteHint')");

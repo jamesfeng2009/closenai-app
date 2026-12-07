@@ -6,16 +6,17 @@
     "orientation": "portrait",
     "scheme": "closenai",
     "userInterfaceStyle": "dark",
-    "splash": {
-      "backgroundColor": "#050508"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.closenai.app",
       "usesAppleSignIn": true,
-      "associatedDomains": ["applinks:closenai.app"],
+      "associatedDomains": [
+        "applinks:closenai.app"
+      ],
       "infoPlist": {
-        "UIBackgroundModes": ["remote-notification"]
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
       }
     },
     "android": {
@@ -23,12 +24,16 @@
     },
     "web": {
       "bundler": "metro",
-      "output": "static"
+      "output": "static",
+      "splash": {
+        "backgroundColor": "#050508"
+      }
     },
     "plugins": [
       "react-native-iap",
       "expo-apple-authentication",
-      "expo-notifications"
+      "expo-notifications",
+      "./plugins/withCocoaPodsMirror.js"
     ]
   }
 }

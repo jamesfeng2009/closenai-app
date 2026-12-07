@@ -18,9 +18,11 @@
  * AI 不作为主体出现，底部声明强调「成长追踪」定位。
  */
 import React, { useState } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView, Alert,
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -106,6 +108,7 @@ function StepBack({ onPress, label }: { onPress: () => void; label: string }) {
 }
 
 export default function OnboardingScreen({ onComplete }: { onComplete: () => void }) {
+  const centeredContent = useCenteredContent(560);
   const { t } = useTranslation();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedType, setSelectedType] = useState<string | null>(null);
@@ -173,8 +176,8 @@ export default function OnboardingScreen({ onComplete }: { onComplete: () => voi
 
   if (step === 1) {
     return (
-      <SafeAreaView style={styles.container}>
-        <ScrollView contentContainerStyle={styles.content}>
+      <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.container}>
+        <ScrollView contentContainerStyle={[styles.content, centeredContent]}>
           <StepDots step={1} />
           <Text style={styles.tagline}>{t('onboarding.step1Tagline')}</Text>
 
@@ -207,8 +210,8 @@ export default function OnboardingScreen({ onComplete }: { onComplete: () => voi
 
   if (step === 2) {
     return (
-      <SafeAreaView style={styles.container}>
-        <ScrollView contentContainerStyle={styles.content}>
+      <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.container}>
+        <ScrollView contentContainerStyle={[styles.content, centeredContent]}>
           <StepDots step={2} />
           <StepBack onPress={() => setStep(1)} label={t('common.back')} />
           <Text style={styles.step2Title}>{t('onboarding.step2Title')}</Text>
@@ -246,8 +249,8 @@ export default function OnboardingScreen({ onComplete }: { onComplete: () => voi
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.container}>
+      <ScrollView contentContainerStyle={[styles.content, centeredContent]}>
         <StepDots step={3} />
         <StepBack onPress={() => setStep(2)} label={t('common.back')} />
         <Text style={styles.step2Title}>{t('onboarding.step3Title')}</Text>

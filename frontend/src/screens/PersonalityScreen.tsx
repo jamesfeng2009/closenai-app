@@ -14,6 +14,7 @@
  * 游客守卫：所有写操作（开始/答题/刷新/组合报告）先过 useRequireAuth。
  */
 import React, { useCallback, useState } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert,
   TextInput, KeyboardAvoidingView, Platform,
@@ -139,6 +140,7 @@ function dimensionValue(
 }
 
 export default function PersonalityScreen() {
+  const centeredContent = useCenteredContent(560);
   const { t } = useTranslation();
   const navigation = useNavigation<any>();
   const { isLoggedIn } = useAuth();
@@ -504,7 +506,7 @@ export default function PersonalityScreen() {
     const result = isEnneagram && enneagram?.status === 'completed' ? enneagram.result : null;
 
     return (
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <ScrollView style={styles.container} contentContainerStyle={[styles.content, centeredContent]}>
         {/* 返回（断点已保存，可随时续答） */}
         <TouchableOpacity style={styles.backRow} onPress={() => setMode('overview')}>
           <Text style={styles.backText}>
@@ -627,7 +629,7 @@ export default function PersonalityScreen() {
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <ScrollView style={styles.container} contentContainerStyle={[styles.content, centeredContent]}>
         {profileFailed && !profile?.mbti_type && (
           <View style={styles.failBox}>
             <Text style={styles.failText}>{t('common.loadFailed')}</Text>

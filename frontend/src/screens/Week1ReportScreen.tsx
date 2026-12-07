@@ -6,6 +6,7 @@
  * 因此打开本页 = 已读到这份报告，进入时消费红点（POST /journey/events/acknowledge）。
  */
 import React, { useEffect, useState } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
@@ -20,6 +21,7 @@ import { trackFunnelOnce } from '../services/funnel';
 import type { JourneyEvent } from '../types';
 
 export default function Week1ReportScreen({ navigation }: { navigation: any }) {
+  const centeredContent = useCenteredContent(560);
   const { t } = useTranslation();
   const [events, setEvents] = useState<JourneyEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,7 +89,7 @@ export default function Week1ReportScreen({ navigation }: { navigation: any }) {
   const stats = (report.payload.stats ?? {}) as { chats?: number; checkin_days?: number };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, centeredContent]}>
       <Text style={styles.headerTitle}>{t('journey.title')}</Text>
       <Text style={styles.headerSubtitle}>{t('journey.subtitle')}</Text>
 

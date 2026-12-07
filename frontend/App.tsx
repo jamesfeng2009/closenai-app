@@ -2,16 +2,21 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import {
   Linking,
-  SafeAreaView,
   StyleSheet,
   ActivityIndicator,
   AppState,
+  View,
   type AppStateStatus,
 } from 'react-native';
+// RN 自带 SafeAreaView 只处理上下，Duo 侧边 rail 的左右 inset 会被忽略；
+// 统一换成 react-native-safe-area-context 版本，并在根上挂 Provider。
+import { SafeAreaProvider, SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { ShareCardVariant } from './src/types';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+// JS tab bar 不会进 iPhone Duo 的侧边 rail；原生 tab bar 由系统托管，
+// 折叠态是底部栏、展开态自动迁移到 rail/sidebar，无需自己复刻 inset。
+import { createNativeBottomTabNavigator } from '@bottom-tabs/react-navigation';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -52,6 +57,9 @@ import { AuthProvider } from './src/context/AuthContext';
 import CrashBoundary from './src/components/CrashBoundary';
 
 const ONBOARDED_KEY = '@closenai/onboarded';
+
+/** 四边都吃：Duo 内屏的侧边 rail 属于 left/right inset，RN 自带 SafeAreaView 管不到。 */
+const SAFE_EDGES: Edge[] = ['top', 'right', 'bottom', 'left'];
 
 // 崩溃监控须在首次渲染前初始化（DSN 留空时为 no-op，见 src/services/monitoring.ts）
 startMonitoring();
@@ -97,27 +105,37 @@ export type RootStackParamList = {
   HelpFeedback: undefined;
 };
 
-const Tab = createBottomTabNavigator<RootTabParamList>();
+const Tab = createNativeBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+/** 四 Tab 顺序与审核叙事绑定（成长→探索→Reflect→我的），不随屏幕宽度变化。 */
 function TabNavigator() {
   const { t } = useTranslation();
   return (
     <Tab.Navigator
-      screenOptions={{
-        tabBarStyle: {
-          backgroundColor: Colors.bgPrimary,
-          borderTopColor: Colors.borderLight,
-        },
-        tabBarActiveTintColor: Colors.gold400,
-        tabBarInactiveTintColor: Colors.textSecondary,
-        headerShown: false,
-      }}
+      tabBarActiveTintColor={Colors.gold400}
+      tabBarInactiveTintColor={Colors.textSecondary}
     >
-      <Tab.Screen name="Growth" component={HomeScreen} options={{ tabBarLabel: t('tabs.growth') }} />
-      <Tab.Screen name="Explore" component={ExploreScreen} options={{ tabBarLabel: t('tabs.explore') }} />
-      <Tab.Screen name="Reflect" component={ReflectScreen} options={{ tabBarLabel: t('tabs.reflect') }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: t('tabs.profile') }} />
+      <Tab.Screen
+        name="Growth"
+        component={HomeScreen}
+        options={{ tabBarLabel: t('tabs.growth'), tabBarIcon: () => ({ sfSymbol: 'chart.bar' }) }}
+      />
+      <Tab.Screen
+        name="Explore"
+        component={ExploreScreen}
+        options={{ tabBarLabel: t('tabs.explore'), tabBarIcon: () => ({ sfSymbol: 'safari' }) }}
+      />
+      <Tab.Screen
+        name="Reflect"
+        component={ReflectScreen}
+        options={{ tabBarLabel: t('tabs.reflect'), tabBarIcon: () => ({ sfSymbol: 'square.and.pencil' }) }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ tabBarLabel: t('tabs.profile'), tabBarIcon: () => ({ sfSymbol: 'person' }) }}
+      />
     </Tab.Navigator>
   );
 }
@@ -147,7 +165,7 @@ function AppRoot() {
     // 路由解析不了这条链接（它不属于任何 screen），所以这里只做一件事——把推荐码存成
     // 待消费引用，注册/首次登录时随 ref 上送。未安装时同一条链接落到 CF Pages 落地页。
     // 归因上限（App Store 一跳丢参数）见 src/services/referral.ts 头注释。
-    const ingestReferral = (url: string | null): void => {
+    const ingestReferral = (url: string | null | undefined): void => {
       const code = parseReferralFromUrl(url);
       if (code) savePendingReferral(code).catch(() => {});
     };
@@ -236,7 +254,7 @@ function AppRoot() {
 
   if (!ready) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView edges={SAFE_EDGES} style={styles.container}>
         <StatusBar style="light" />
         <ActivityIndicator color={Colors.gold400} style={styles.loading} />
       </SafeAreaView>
@@ -244,18 +262,21 @@ function AppRoot() {
   }
 
   if (!onboarded) {
+    // 引导页自己按四边安全区排版，根节点只负责 Provider 和背景色
     return (
-      <SafeAreaView style={styles.container}>
+      <View style={styles.container}>
         <StatusBar style="light" />
         <I18nextProvider i18n={i18n}>
           <OnboardingScreen onComplete={() => setOnboarded(true)} />
         </I18nextProvider>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    // 导航容器自己会消费 SafeAreaProvider 的 inset（header / tab bar），
+    // 这里再包一层 SafeAreaView 会把 Duo 的左右 rail inset 算两遍
+    <View style={styles.container}>
       <StatusBar style="light" />
       <I18nextProvider i18n={i18n}>
         <AuthProvider>
@@ -346,7 +367,7 @@ function AppRoot() {
           </NavigationContainer>
         </AuthProvider>
       </I18nextProvider>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -367,8 +388,10 @@ const styles = StyleSheet.create({
  */
 export default function App() {
   return (
-    <CrashBoundary>
-      <AppRoot />
-    </CrashBoundary>
+    <SafeAreaProvider>
+      <CrashBoundary>
+        <AppRoot />
+      </CrashBoundary>
+    </SafeAreaProvider>
   );
 }

@@ -58,8 +58,10 @@ export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
 }
 
 /** 事件级脱敏（beforeSend 与 breadcrumb 双保险的其中一道）。 */
-export function scrubEvent(event: Event): Event {
-  const next: Event = { ...event };
+export function scrubEvent<T extends Event>(event: T): T {
+  // Sentry 8 的 beforeSend 收到的是 ErrorEvent（Event 的子类型），
+  // 泛型返回保证脱敏后仍是原事件类型，不被放宽成基础 Event。
+  const next = { ...event } as T & Event;
   delete next.extra;
   delete next.user;
   if (next.breadcrumbs) {

@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Colors, Spacing, FontSize, LineHeight, BorderRadius } from '../theme/colors';
+import { useResponsiveLayout } from '../theme/layout';
 import {
   getLevelDetail, getBadges, getRelationshipTimeline, getTimelineDay, getGrowthDashboard,
 } from '../services/api';
@@ -54,6 +55,7 @@ function eventIcon(e: RelationshipTimelineEvent): string {
 
 export default function RelationshipTimelineScreen() {
   const { t } = useTranslation();
+  const { isWide } = useResponsiveLayout();
   const { isLoggedIn } = useAuth();
   const [level, setLevel] = useState<LevelDetail | null>(null);
   const [timeline, setTimeline] = useState<RelationshipTimeline | null>(null);
@@ -234,7 +236,12 @@ export default function RelationshipTimelineScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.content, isWide && styles.contentWide]}
+    >
+      {/* 左栏：等级与统计。宽屏与里程碑分区，里程碑不压在折痕上。 */}
+      <View style={isWide ? styles.wideColumn : styles.narrowColumn}>
       {/* 关系等级卡片 */}
       {current && (
         <View style={styles.levelCard}>
@@ -297,6 +304,10 @@ export default function RelationshipTimelineScreen() {
         </View>
       )}
 
+      </View>
+
+      {/* 右栏：徽章与里程碑时间线 */}
+      <View style={isWide ? styles.wideColumn : styles.narrowColumn}>
       {/* 徽章墙 */}
       {wallBadges.length > 0 && (
         <View style={styles.section}>
@@ -340,6 +351,7 @@ export default function RelationshipTimelineScreen() {
           </TouchableOpacity>
         ))}
       </View>
+      </View>
     </ScrollView>
   );
 }
@@ -347,6 +359,9 @@ export default function RelationshipTimelineScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bgPrimary },
   content: { padding: Spacing.lg, paddingBottom: 40 },
+  contentWide: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.lg },
+  narrowColumn: { width: '100%' },
+  wideColumn: { flex: 1, minWidth: 0 },
   loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.bgPrimary, padding: Spacing.xl },
   empty: { textAlign: 'center', color: Colors.textTertiary, fontSize: FontSize.title, marginTop: 20 },
   stateBox: { alignItems: 'center', gap: Spacing.md },

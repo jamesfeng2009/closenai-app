@@ -537,7 +537,8 @@ describe('⑥ HomeScreen：入口的两个条件与面板挂载', () => {
     expect(screen).toMatch(/onOpenMemories=\{\(\) => \{\s*setAnalysisOpen\(false\);\s*navigation\.navigate\('Memories'\);/);
     const app = read('App.tsx');
     expect(app).toMatch(/name="Memories"/);
-    expect(app).toMatch(/<Tab\.Screen name="Profile"/);
+    // 原生 tab bar 迁移后 JSX 改为多行书写；断言的是路由存在，不是排版格式
+    expect(app).toMatch(/<Tab\.Screen\s+name="Profile"/);
   });
 
   it('面板里那两个跳出都先关面板（RN 里 Modal 盖着导航会看不见新页）', () => {

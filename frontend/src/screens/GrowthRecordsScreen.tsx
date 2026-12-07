@@ -21,6 +21,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { Colors, Spacing, FontSize, LineHeight, BorderRadius } from '../theme/colors';
+import { useCenteredContent, useContentMaxWidth } from '../theme/layout';
 import {
   getGrowthRecords, getRecommendedTopics, getGrowthMemoryCard, listActions, transitionAction,
   postActionOutcome, ApiError,
@@ -81,7 +82,9 @@ const CARD_DAY_CHOICES = [30, 90, 365];
 // 结果备注的长度不由前端定：outcomes.description 没有上限判据，前端造一个就是第二套规则。
 
 export default function GrowthRecordsScreen() {
+  const centeredContent = useCenteredContent(620);
   const { t } = useTranslation();
+  const modalMaxWidth = useContentMaxWidth(460, Spacing.lg * 2);
   const { isLoggedIn } = useAuth();
   const [records, setRecords] = useState<GrowthRecordItem[]>([]);
   const [topics, setTopics] = useState<GrowthTopic[]>([]);
@@ -312,7 +315,7 @@ export default function GrowthRecordsScreen() {
 
   return (
     <>
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, centeredContent]}>
       <Text style={styles.title}>{t('growthRecords.title')}</Text>
 
       {/* 回忆卡（P2 #31）：翻回那一天。按钮触发，不随聚焦预取——这条会写一次 LLM。 */}
@@ -541,7 +544,7 @@ export default function GrowthRecordsScreen() {
         onRequestClose={closeResult}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, { maxWidth: modalMaxWidth }]}>
             <Text style={styles.modalTitle}>{t('actions.resultTitle')}</Text>
             <Text style={styles.modalHint}>{t('actions.resultHint')}</Text>
             <View style={styles.resultRow}>
@@ -730,7 +733,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center', padding: Spacing.lg,
   },
   modalCard: {
-    width: '100%', maxWidth: 460, backgroundColor: Colors.bgSecondary,
+    width: '100%', backgroundColor: Colors.bgSecondary,
     borderRadius: BorderRadius.xl, borderWidth: 1, borderColor: Colors.borderLight, padding: Spacing.lg,
   },
   modalTitle: { fontSize: FontSize.lg, fontWeight: '600', color: Colors.textPrimary },

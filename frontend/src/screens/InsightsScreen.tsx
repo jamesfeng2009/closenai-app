@@ -11,11 +11,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Share,
-  Modal, TextInput,
+  Modal, TextInput, type ScrollViewInstance,
 } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { Colors, Spacing, FontSize, LineHeight, BorderRadius } from '../theme/colors';
+import { useCenteredContent, useContentMaxWidth } from '../theme/layout';
 import {
   getWeeklyInsight, getPatternDiscovery, getShareReport, getYearInReview, getTimeline,
   getUserProfile, getReportPdf, getYearInReviewPdf, getMoodTrend, listInsights, getInsight,
@@ -118,7 +119,9 @@ const truncateRunes = (text: string, n: number): string =>
   Array.from(text).slice(0, n).join('').trim();
 
 export default function InsightsScreen({ navigation }: { navigation: any }) {
+  const centeredContent = useCenteredContent(620);
   const { t } = useTranslation();
+  const modalMaxWidth = useContentMaxWidth(460, Spacing.lg * 2);
   const { isLoggedIn } = useAuth();
   const [weekly, setWeekly] = useState<WeeklyInsight | null>(null);
   // 周洞察的期间级依据（#34）：/growth/insights 不带引用 id，用 period 聚合当期记忆
@@ -475,7 +478,7 @@ export default function InsightsScreen({ navigation }: { navigation: any }) {
   const route = useRoute();
   const scrollToMood =
     (route?.params as { initialSection?: string } | undefined)?.initialSection === 'mood';
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const moodScrolled = useRef(false);
   const onMoodCardLayout = (e: LayoutChangeEvent) => {
     if (!scrollToMood || moodScrolled.current) return;
@@ -657,7 +660,7 @@ export default function InsightsScreen({ navigation }: { navigation: any }) {
 
   return (
     <>
-    <ScrollView ref={scrollRef} style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView ref={scrollRef} style={styles.container} contentContainerStyle={[styles.content, centeredContent]}>
       {/* 每周洞察（Insight Level 标识，PRD §1） */}
       <View style={styles.card}>
         <View style={styles.cardHeader}>
@@ -1089,7 +1092,7 @@ export default function InsightsScreen({ navigation }: { navigation: any }) {
         onRequestClose={closeCorrection}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, { maxWidth: modalMaxWidth }]}>
             <Text style={styles.modalTitle}>{t('insights.fbCorrectTitle')}</Text>
             <Text style={styles.modalHint}>{t('insights.fbCorrectHint')}</Text>
             <TextInput
@@ -1142,7 +1145,7 @@ export default function InsightsScreen({ navigation }: { navigation: any }) {
         onRequestClose={closeActionModal}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, { maxWidth: modalMaxWidth }]}>
             <Text style={styles.modalTitle}>{t('actions.modalTitle')}</Text>
             <Text style={styles.modalHint}>{t('actions.actionLabel')}</Text>
             <TextInput
@@ -1391,7 +1394,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center', padding: Spacing.lg,
   },
   modalCard: {
-    width: '100%', maxWidth: 460, backgroundColor: Colors.bgSecondary,
+    width: '100%', backgroundColor: Colors.bgSecondary,
     borderRadius: BorderRadius.xl, borderWidth: 1, borderColor: Colors.borderLight, padding: Spacing.lg,
   },
   modalTitle: { fontSize: FontSize.lg, fontWeight: '600', color: Colors.textPrimary },

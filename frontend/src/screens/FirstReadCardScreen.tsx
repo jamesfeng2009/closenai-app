@@ -8,6 +8,7 @@
  * 游客无 token 时 GET 必失败，展示空态并引导完成引导。
  */
 import React, { useEffect, useState } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Share,
 } from 'react-native';
@@ -22,6 +23,7 @@ import ShareManifest from '../components/ShareManifest';
 import type { FirstReadCard } from '../types';
 
 export default function FirstReadCardScreen({ navigation }: { navigation: any }) {
+  const centeredContent = useCenteredContent(520);
   const { t } = useTranslation();
   const [card, setCard] = useState<FirstReadCard | null>(null);
   const [loading, setLoading] = useState(true);
@@ -102,7 +104,7 @@ export default function FirstReadCardScreen({ navigation }: { navigation: any })
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, centeredContent]}>
       <Text style={styles.headerTitle}>{t('firstRead.title')}</Text>
       <Text style={styles.headerSubtitle}>{t('firstRead.subtitle')}</Text>
 

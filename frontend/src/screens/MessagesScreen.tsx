@@ -6,6 +6,7 @@
  * - 未读高亮，点击标记已读（更新 is_read/read_at）
  */
 import React, { useCallback, useState } from 'react';
+import { useCenteredContent } from '../theme/layout';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
@@ -15,6 +16,7 @@ import { aiMessagesRepo, type AiMessageRow } from '../services/db/aiMessagesRepo
 import { useTranslation } from 'react-i18next';
 
 export default function MessagesScreen() {
+  const centeredContent = useCenteredContent(560);
   const { t } = useTranslation();
   const [messages, setMessages] = useState<AiMessageRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +68,7 @@ export default function MessagesScreen() {
       <FlatList
         data={messages}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, centeredContent]}
         ListHeaderComponent={<Text style={styles.title}>🔔 {t('messages.title')}</Text>}
         ListEmptyComponent={<Text style={styles.empty}>{t('messages.empty')}</Text>}
         renderItem={({ item }) => (

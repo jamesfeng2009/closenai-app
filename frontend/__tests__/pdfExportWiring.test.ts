@@ -311,8 +311,9 @@ describe('⑥ jest 的 node 环境约束：纯模块不许 import 原生包', ()
 
   it('package.json 声明了这两个 Expo 托管原生包（重建 dev client 的凭据）', () => {
     const pkg = JSON.parse(read('package.json'));
-    expect(pkg.dependencies['expo-file-system']).toMatch(/^~17/);
-    expect(pkg.dependencies['expo-sharing']).toMatch(/^~12/);
+    // SDK 58：两个包都跟 Expo 主版本号走（旧版分别是 ~17 / ~12）
+    expect(pkg.dependencies['expo-file-system']).toMatch(/^~58/);
+    expect(pkg.dependencies['expo-sharing']).toMatch(/^~58/);
   });
 });
 
