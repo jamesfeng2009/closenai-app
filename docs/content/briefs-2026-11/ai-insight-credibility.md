@@ -59,8 +59,8 @@
 | # | 主张 | 来源 | 日期 |
 |---|---|---|---|
 | 1 | 洞察是有独立实体与来源字段的，不是回复文案 | `backend/models/canonical.py:357`（`class Insight`） | 2026-11-02 |
-| 2 | 每条洞察都挂着证据行，回链是数据结构而不是承诺 | `backend/models/canonical.py:399`（`insight_evidence` 表名与索引） | 2026-11-02 |
-| 3 | 记忆面展示的是用户原话，不是模型改写后的结论 | `frontend/src/screens/MemoriesScreen.tsx:127`（`quote_text: item.content`） | 2026-11-02 |
+| 2 | 每条洞察都挂着证据行，回链是数据结构而不是承诺 | `backend/models/canonical.py:403`（`insight_evidence` 表名与索引） | 2026-11-02 |
+| 3 | 记忆面展示的是用户原话，不是模型改写后的结论 | `frontend/src/screens/MemoriesScreen.tsx:283`（`quote_text: item.content`） | 2026-11-02 |
 | 4 | 「记得你」的绝对化写法已被判「改写」，页面必须用限定式 | `docs/keyword-claims-audit-2026-11.md:23` 起的判定表与 `:100` 的分布 | 2026-11-02 |
 | 5 | 竞品品牌词的名单是既有资产，不新造对比对象 | `docs/aso/en-US-2026-11.json:22`（`competitor_brands`） | 2026-11-02 |
 | 6 | 现网「每日多条主动消息」与实现口径不符，属已登记缺陷 | `web/index.html:648` 与 `docs/keyword-claims-audit-2026-11.md:145` 起的缺陷登记 | 2026-11-02 |

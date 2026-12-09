@@ -1,7 +1,7 @@
 """T5-01 同意台账闸（Baseline §14.2）。
 
 四件事，每件都能被打红：
-1. **单一来源**：六种用途只许在 models/consent.py 定义一次；代码里出现的 purpose 形状
+1. **单一来源**：七种用途只许在 models/consent.py 定义一次；代码里出现的 purpose 形状
    字面量必须是枚举成员（typo 如 `ai_procesing` 会在这里红，而不是在库里静默长出一行垃圾）。
 2. **每个枚举都有 API 可写**：逐值 POST /user/consents 并回读台账行（正向证人，
    不是「搜不到字符串就算过」）。
@@ -32,7 +32,8 @@ from backend.services.user_service import PURGE_TARGETS, user_service
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# Baseline §14.2 点名的六种用途（测试里硬写一份＝独立证人：枚举单方面增删会在这里红）
+# Baseline §14.2 六种用途 + 语音 B / B04-1 新增的 voice_processing
+# （测试里硬写一份＝独立证人：枚举单方面增删会在这里红）
 BASELINE_PURPOSES = {
     "core_service",
     "ai_processing",
@@ -40,6 +41,7 @@ BASELINE_PURPOSES = {
     "analytics",
     "data_export",
     "model_training",
+    "voice_processing",
 }
 
 # 与 purpose 同形的**非用途**字面量（模块名/函数名撞上了形状启发式）。
@@ -79,7 +81,7 @@ def test_enum_matches_baseline_section_14_2():
         f"用途集合与 Baseline §14.2 不一致：多 {set(CONSENT_PURPOSES) - BASELINE_PURPOSES} / "
         f"少 {BASELINE_PURPOSES - set(CONSENT_PURPOSES)}"
     )
-    assert len(CONSENT_PURPOSES) == len(set(CONSENT_PURPOSES)) == 6
+    assert len(CONSENT_PURPOSES) == len(set(CONSENT_PURPOSES)) == 7
 
 
 def test_linked_flags_covers_every_purpose():

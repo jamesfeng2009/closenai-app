@@ -12,6 +12,34 @@ name: closenai-prod
 x-py-image: &py-image
   image: ${PY_IMAGE:?镜像 tag 由发布流程注入，见 deploy/README.md}
 
+# Model settings must reach API, RPC and every worker. Compose interpolation reads
+# the deploy .env but does NOT automatically pass arbitrary variables into containers.
+# Empty optional keys stay empty; only the selected provider needs a real secret.
+x-ai-environment: &ai-environment
+  LLM_PROVIDER: ${LLM_PROVIDER:-dashscope}
+  DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+  DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+  DASHSCOPE_MODEL: ${DASHSCOPE_MODEL:-qwen3.6-flash}
+  DASHSCOPE_LITE_MODEL: ${DASHSCOPE_LITE_MODEL:-qwen-flash}
+  DASHSCOPE_EMBEDDING_MODEL: ${DASHSCOPE_EMBEDDING_MODEL:-text-embedding-v4}
+  DOUBAO_API_KEY: ${DOUBAO_API_KEY:-}
+  DOUBAO_BASE_URL: ${DOUBAO_BASE_URL:-https://ark.cn-beijing.volces.com/api/v3}
+  DOUBAO_MODEL: ${DOUBAO_MODEL:-}
+  DOUBAO_LITE_MODEL: ${DOUBAO_LITE_MODEL:-}
+  DOUBAO_EMBEDDING_MODEL: ${DOUBAO_EMBEDDING_MODEL:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+  GEMINI_LITE_MODEL: ${GEMINI_LITE_MODEL:-gemini-2.5-flash-lite}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+  OPENAI_MODEL: ${OPENAI_MODEL:-}
+  OPENAI_LITE_MODEL: ${OPENAI_LITE_MODEL:-}
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-}
+  EMBEDDING_DIM: ${EMBEDDING_DIM:-512}
+  LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-30}
+  LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-0}
+  MEMORY_INJECT_RANK: ${MEMORY_INJECT_RANK:-distance}
+
 services:
   rabbitmq:
     image: ${RABBITMQ_IMAGE:-rabbitmq:3-management}
@@ -36,6 +64,7 @@ services:
   py-api:
     <<: *py-image
     environment:
+      <<: *ai-environment
       DATABASE_URL: ${DATABASE_URL:?Supabase 连接串（生产走 TLS）}
       ENVIRONMENT: production
       JWT_SECRET: ${JWT_SECRET:?}
@@ -72,6 +101,7 @@ services:
     <<: *py-image
     command: ["python", "-m", "backend.ai.rpc.server"]
     environment:
+      <<: *ai-environment
       DATABASE_URL: ${DATABASE_URL:?}
       JWT_SECRET: ${JWT_SECRET:?}
       ENVIRONMENT: production # 与 py-api 同档：漏了会退回 development 的设备身份透传口径
@@ -87,6 +117,7 @@ services:
     <<: *py-image
     command: ["python", "-m", "backend.ai.mq.worker"]
     environment:
+      <<: *ai-environment
       DATABASE_URL: ${DATABASE_URL:?}
       JWT_SECRET: ${JWT_SECRET:?}
       ENVIRONMENT: production
@@ -96,6 +127,26 @@ services:
       rabbitmq:
         condition: service_healthy
     mem_limit: 700m
+    restart: unless-stopped
+    logging: *logging
+
+  memory-extraction-worker:
+    <<: *py-image
+    command: ["python", "-m", "backend.services.memory_extraction_worker"]
+    environment:
+      <<: *ai-environment
+      DATABASE_URL: ${DATABASE_URL:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      ENVIRONMENT: production
+      # Opt-in only: queued user messages are durable, but paid extraction does
+      # not start until the operator explicitly enables this process.
+      CLOSEN_MEMORY_EXTRACTION_WORKER: ${CLOSEN_MEMORY_EXTRACTION_WORKER:-0}
+      CLOSEN_MEMORY_EXTRACTION_POLL_SECONDS: ${CLOSEN_MEMORY_EXTRACTION_POLL_SECONDS:-2}
+      CLOSEN_MEMORY_EXTRACTION_LEASE_SECONDS: ${CLOSEN_MEMORY_EXTRACTION_LEASE_SECONDS:-180}
+      CLOSEN_MEMORY_EXTRACTION_BATCH_SIZE: ${CLOSEN_MEMORY_EXTRACTION_BATCH_SIZE:-10}
+      CLOSEN_MEMORY_EXTRACTION_BACKOFF_SECONDS: ${CLOSEN_MEMORY_EXTRACTION_BACKOFF_SECONDS:-30}
+      CLOSEN_MEMORY_EXTRACTION_MAX_BACKOFF_SECONDS: ${CLOSEN_MEMORY_EXTRACTION_MAX_BACKOFF_SECONDS:-900}
+    mem_limit: 512m
     restart: unless-stopped
     logging: *logging
 

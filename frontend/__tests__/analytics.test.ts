@@ -29,7 +29,11 @@ describe('analytics 服务（track + flush）', () => {
     });
     expect(spy).toHaveBeenCalledWith(
       'reflection_saved',
-      { feature: 'reflection', tier: 'free', duration_ms: 1200 },
+      {
+        feature: 'reflection', tier: 'free', duration_ms: 1200,
+        // 平台与版本由 track 统一注入，调用点不负责
+        platform: 'ios', app_version: '0.1.0',
+      },
       expect.any(String)
     );
     spy.mockRestore();

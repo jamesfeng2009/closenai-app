@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "predicate_version": "memory-predicates-v1",
+  "subject_key": "user",
+  "predicates": {
+    "stable_fact": {
+      "predicate": "stable_fact",
+      "legacy_categories": ["factual", "values"],
+      "default_validity": "indefinite",
+      "ordinary_decay": false
+    },
+    "stable_preference": {
+      "predicate": "prefers",
+      "legacy_categories": ["preference"],
+      "default_validity": "indefinite",
+      "ordinary_decay": false
+    },
+    "temporary_state": {
+      "predicate": "currently_experiencing",
+      "legacy_categories": ["factual"],
+      "default_validity": "short_term",
+      "ordinary_decay": true
+    },
+    "emotional_event": {
+      "predicate": "experienced_emotion",
+      "legacy_categories": ["factual"],
+      "default_validity": "episodic",
+      "ordinary_decay": true
+    },
+    "goal": {
+      "predicate": "has_goal",
+      "legacy_categories": ["goal"],
+      "default_validity": "until_completed",
+      "ordinary_decay": false
+    },
+    "relationship_event": {
+      "predicate": "relationship_event",
+      "legacy_categories": ["relationship"],
+      "default_validity": "historical_event",
+      "ordinary_decay": false
+    },
+    "commitment": {
+      "predicate": "has_commitment",
+      "legacy_categories": ["goal", "relationship"],
+      "default_validity": "until_fulfilled_or_cancelled",
+      "ordinary_decay": false
+    },
+    "value": {
+      "predicate": "values",
+      "legacy_categories": ["values"],
+      "default_validity": "indefinite",
+      "ordinary_decay": false
+    }
+  },
+  "conservative_fallback": "temporary_state",
+  "operations": [
+    "created",
+    "corrected",
+    "inject_enabled",
+    "inject_disabled",
+    "archived",
+    "unarchived",
+    "deleted",
+    "restored",
+    "validity_changed"
+  ],
+  "event_type": "memory.lifecycle_changed",
+  "source_status_by_operation": {
+    "created": "active",
+    "corrected": "superseded",
+    "inject_enabled": "active",
+    "inject_disabled": "inject_disabled",
+    "archived": "archived",
+    "unarchived": "active",
+    "deleted": "deleted",
+    "restored": "active"
+  },
+  "evidence_semantics": {
+    "deleted": "withdraw_source_and_dependent_claims",
+    "corrected": "withdraw_superseded_version_and_revalidate_dependents",
+    "inject_disabled": "future_retrieval_eligibility_only_not_falsehood",
+    "inject_enabled": "restore_retrieval_eligibility_if_not_otherwise_terminal",
+    "archived": "future_retrieval_and_default_list_eligibility_only",
+    "unarchived": "restore_retrieval_eligibility_if_not_otherwise_terminal",
+    "validity_changed": "future_temporal_eligibility_only; no automatic factual withdrawal",
+    "created": "new_source_revision_available_to_existing_admission_gates",
+    "restored": "restore_only_if_no_newer_delete_or_correction"
+  },
+  "terminal_precedence": {
+    "deleted": 400,
+    "corrected": 300,
+    "archived": 200,
+    "inject_disabled": 100,
+    "active": 0
+  },
+  "scope": {
+    "max_length": 64,
+    "allowed_values": ["global", "relationship", "work", "health", "goal", "other"]
+  },
+  "validity": {
+    "short_term_days": 7,
+    "episodic_days": 30,
+    "requires_explicit_valid_to": false,
+    "unknown_time_is_not_expiry": true,
+    "valid_to_exclusive": true
+  }
+}

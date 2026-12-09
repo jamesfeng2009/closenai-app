@@ -112,12 +112,13 @@ describe('15 语言文案', () => {
     'title', 'intro', 'version', 'granted', 'notGiven', 'withdrawn',
     'grant', 'withdraw', 'grantedAt', 'withdrawnAt', 'coreHint', 'updateFailed',
   ];
+  // 与后端 ConsentPurpose 七项逐值对齐；voice_processing 由语音 B / B04-1 加入。
   const purposes = [
     'core_service', 'ai_processing', 'proactive_push',
-    'analytics', 'data_export', 'model_training',
+    'analytics', 'data_export', 'model_training', 'voice_processing',
   ];
 
-  it('15 个语言都带齐台账文案（含六个用途名）', () => {
+  it('15 个语言都带齐台账文案（含七个用途名）', () => {
     expect(langs).toHaveLength(15);
     for (const lng of langs) {
       const table = (resources as any)[lng].translation.consentLedger;
@@ -127,7 +128,7 @@ describe('15 语言文案', () => {
     }
   });
 
-  it('英文源表与服务端用途清单逐值一致（六个 key 不多不少）', () => {
+  it('英文源表与服务端用途清单逐值一致（七个 key 不多不少）', () => {
     const en = (resources as any).en.translation.consentLedger.purposes;
     expect(Object.keys(en).sort()).toEqual([...purposes].sort());
   });

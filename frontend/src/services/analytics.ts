@@ -14,9 +14,12 @@ import { postAnalyticsBatch } from './api';
 import type { AnalyticsAckResult, AnalyticsBatchResponse } from './api';
 import { analyticsEventsRepo } from './db/analyticsEventsRepository';
 import type { PendingAnalyticsEvent } from './db/analyticsEventsRepository';
+import { CLIENT_PLATFORM, getClientAppVersion } from './clientContext';
 
 // 允许入队的匿名行为属性键（白名单）：仅行为元数据，与后端 ALLOWED_PROPERTY_KEYS 对齐。
-const ALLOWED_PROPERTY_KEYS = new Set([
+// export 供埋点契约测试机械校验（T20/T21）：测试必须读同一份集合，不能复制一份键表——
+// 复制会两边一起改还照样绿，正是要防的假绿。
+export const ALLOWED_PROPERTY_KEYS = new Set([
   'screen',
   'screen_from',
   'screen_to',
@@ -52,10 +55,18 @@ function sanitize(properties?: Record<string, unknown> | null): Record<string, u
   return Object.keys(out).length > 0 ? out : null;
 }
 
+/** 模块级缓存：app 版本在进程内不变，不必每条事件都读一次原生层。 */
+const APP_VERSION = getClientAppVersion();
+
 /** 记录一条行为事件（仅行为元数据，无敏感内容）。 */
 export function track(event: string, properties?: Record<string, unknown>): void {
   if (!analyticsConsentAllowed) return;
-  analyticsEventsRepo.enqueue(event, sanitize(properties), new Date().toISOString());
+  // 平台与版本由客户端统一注入，调用点传来的同名键一律覆盖：
+  // 既不依赖 30 个调用点各写一遍，也不允许业务事件伪造来源端。
+  const enriched = sanitize(properties) ?? {};
+  enriched.platform = CLIENT_PLATFORM;
+  enriched.app_version = APP_VERSION;
+  analyticsEventsRepo.enqueue(event, enriched, new Date().toISOString());
 }
 
 /**

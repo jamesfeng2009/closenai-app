@@ -49,6 +49,7 @@ from backend.models.journey import (
     UserEntitlement,
 )
 from backend.models.memory import Memory
+from backend.models.memory_audit import MemoryAuditEvent, MemoryExtractionJob
 from backend.models.mood import MoodCheckin
 from backend.models.personality import PersonalityAssessment, PersonalityProfile
 from backend.models.push import PushToken
@@ -57,6 +58,7 @@ from backend.models.source_event import (
     SOURCE_EVENT_STATUSES,
     SourceEventOutbox,
 )
+from backend.models.source_lifecycle import SourceLifecycleState
 from backend.models.subscription import Receipt, Subscription
 from backend.models.user import User
 
@@ -67,6 +69,8 @@ __all__ = [
     "GrowthRecord",
     "JourneyEvent",
     "Memory",
+    "MemoryAuditEvent",
+    "MemoryExtractionJob",
     "MoodCheckin",
     "OnboardingProfile",
     "PersonalityAssessment",

@@ -83,7 +83,9 @@ func TestAuditStalePredicateSelectsExactlyTheStuckRows(t *testing.T) {
 	modelID, _ := plantModelOnly(t, canonicaldb.New(pool), userID)
 
 	stuck := time.Date(2026, 10, 18, 9, 0, 0, 0, time.UTC)
-	future := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	// 必须是相对任何运行日期都仍在未来的时间；2026-12-01 曾在 2026-12 月变成过去，
+	// 让「未来排期不算超期」的反向证人自己过期。这里只修夹具，不改谓词。
+	future := time.Date(2999, 12, 1, 9, 0, 0, 0, time.UTC)
 	day := func(n int) time.Time { return time.Date(2026, 10, 10+n, 8, 0, 0, 0, time.UTC) }
 
 	cases := []struct {

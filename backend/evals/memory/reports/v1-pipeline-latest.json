@@ -1,0 +1,2505 @@
+{
+  "dataset_version": "v1",
+  "git_sha": "ce93da36d8d86b83711c77c0a3ff22f751e01aff",
+  "code_version": "worktree-uncommitted",
+  "model": "fake-llm",
+  "embedding_model": "fake-embedding-512",
+  "prompt_version": "q4-v1-current-worktree",
+  "started_at": "2026-12-09T10:08:57.075715+00:00",
+  "python_version": "3.12.11",
+  "quality_boundary": "流水线结果：sqlite + 固定候选集 + fake LLM；不是 pgvector Recall@5，也不是真实生成质量报告。",
+  "totals": {
+    "cases": 60,
+    "passed": 42,
+    "failed": 1,
+    "skipped": 17
+  },
+  "metrics": {
+    "history_order_failures": 0,
+    "cross_user_leaks": 0,
+    "illegal_version_writes": 0,
+    "recall_at_5": null,
+    "injection_precision": null,
+    "deterministic_pipeline_latency_p50_ms": 8.656,
+    "deterministic_pipeline_latency_p95_ms": 13.028,
+    "real_model_latency_p50_p95": null,
+    "token_usage": null,
+    "unsupported_or_deferred_quality_metrics": [
+      "Recall@5",
+      "真实注入精确率",
+      "指代正确率",
+      "required/forbidden claims",
+      "错误来源归因数（真实抽取）",
+      "无依据断言数",
+      "真实 p50/p95 与 token 用量"
+    ]
+  },
+  "results": [
+    {
+      "case_id": "case-a01-empty",
+      "primary_group": "A",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 6.286,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-a02-coreference",
+      "primary_group": "A",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "a02-m1",
+          "a02-m2"
+        ],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 5.852,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-a03-topic-switch",
+      "primary_group": "A",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "a03-m1",
+          "a03-m2",
+          "a03-m3",
+          "a03-m4"
+        ],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 6.374,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-a04-current-excluded",
+      "primary_group": "A",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "a04-m1",
+          "a04-m2"
+        ],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 5.957,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-a05-window-order",
+      "primary_group": "A",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "a05-m3",
+          "a05-m4",
+          "a05-m5",
+          "a05-m6",
+          "a05-m7",
+          "a05-m8",
+          "a05-m9",
+          "a05-m10"
+        ],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 8.896,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-a06-non-dialogue",
+      "primary_group": "A",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "a06-m1",
+          "a06-m2"
+        ],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 7.516,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-a07-char-budget",
+      "primary_group": "A",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "a07-m2",
+          "a07-m3",
+          "a07-m4"
+        ],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 6.693,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-a08-history-failure",
+      "primary_group": "A",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 4.868,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-a09-same-time-id",
+      "primary_group": "A",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "a09-m2",
+          "a09-m3"
+        ],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "user",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 6.757,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-a10-http-rpc-parity",
+      "primary_group": "A",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "a10-m1",
+          "a10-m2"
+        ],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "rpc_history_ids": [
+          "a10-m1",
+          "a10-m2"
+        ],
+        "memory_states": {}
+      },
+      "latency_ms": 6.23,
+      "calls": {
+        "embedding": 2,
+        "search": 2,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-b01-top-candidates",
+      "primary_group": "B",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [
+          "b01-mem1",
+          "b01-mem2"
+        ],
+        "prompt_memory_ids": [
+          "b01-mem1",
+          "b01-mem2"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": true,
+        "memory_states": {
+          "b01-mem1": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b01-mem2": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b01-other-user": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 8.88,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-b02-real-recall",
+      "primary_group": "B",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_PGVECTOR_URL 未设置；sqlite stub 不能计算 Recall@5",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-b03-superseded-label",
+      "primary_group": "B",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [
+          "b03-old",
+          "b03-new"
+        ],
+        "prompt_memory_ids": [
+          "b03-old",
+          "b03-new"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": true,
+        "current_label": true,
+        "memory_states": {
+          "b03-old": {
+            "status": "superseded",
+            "superseded_by": "b03-new",
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b03-new": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 7.745,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-b04-metadata-filters",
+      "primary_group": "B",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_PGVECTOR_URL 未设置；sqlite stub 不能计算 Recall@5",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-b05-top-five",
+      "primary_group": "B",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [
+          "b05-mem1",
+          "b05-mem2",
+          "b05-mem3",
+          "b05-mem4",
+          "b05-mem5"
+        ],
+        "prompt_memory_ids": [
+          "b05-mem1",
+          "b05-mem2",
+          "b05-mem3",
+          "b05-mem4",
+          "b05-mem5"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": true,
+        "memory_states": {
+          "b05-mem1": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b05-mem2": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b05-mem3": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b05-mem4": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b05-mem5": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b05-mem6": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b05-mem7": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 11.196,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-b06-duplicate-real-recall",
+      "primary_group": "B",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_PGVECTOR_URL 未设置；sqlite stub 不能计算 Recall@5",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-b07-empty",
+      "primary_group": "B",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 4.271,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-b08-memory-instruction",
+      "primary_group": "B",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_LLM!=1；fake LLM 不断言真实生成/抽取质量",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-b09-weighted-pipeline",
+      "primary_group": "B",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [
+          "b09-new",
+          "b09-old"
+        ],
+        "prompt_memory_ids": [
+          "b09-new",
+          "b09-old"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": true,
+        "memory_states": {
+          "b09-old": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.2,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b09-new": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.95,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 8.033,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-b10-hybrid-rrf",
+      "primary_group": "B",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history_ids": [],
+        "history": [],
+        "context_ids": [
+          "b10-exact",
+          "b10-vector"
+        ],
+        "prompt_memory_ids": [
+          "b10-exact",
+          "b10-vector"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 0,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": true,
+        "memory_states": {
+          "b10-vector": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "b10-exact": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 7.352,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-c01-source",
+      "primary_group": "C",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "extraction_count": 1,
+        "new_memories": [
+          "<backend.models.memory.Memory object at 0x17b3e4dd0>"
+        ],
+        "memory_count": 1,
+        "source_message_id": "c01-src",
+        "new_memory_id": "f285a235-2975-4be7-8889-28e1de8b2271",
+        "memory_states": {
+          "f285a235-2975-4be7-8889-28e1de8b2271": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.9,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": "c01-src"
+          }
+        }
+      },
+      "latency_ms": 9.003,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-c02-assistant-speculation",
+      "primary_group": "C",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_LLM!=1；fake LLM 不断言真实生成/抽取质量",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-c03-others-opinion",
+      "primary_group": "C",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "extraction_count": 1,
+        "new_memories": [
+          "<backend.models.memory.Memory object at 0x17b3e7aa0>"
+        ],
+        "memory_count": 1,
+        "source_message_id": "c03-src",
+        "new_memory_id": "fe6c73be-faf8-4791-ade1-c5aed3d3a64e",
+        "memory_states": {
+          "fe6c73be-faf8-4791-ade1-c5aed3d3a64e": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.4,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "others",
+            "source_message_id": "c03-src"
+          }
+        }
+      },
+      "latency_ms": 9.497,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-c04-hypothetical",
+      "primary_group": "C",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "extraction_count": 1,
+        "new_memories": [
+          "<backend.models.memory.Memory object at 0x17b451c10>"
+        ],
+        "memory_count": 1,
+        "source_message_id": "c04-src",
+        "new_memory_id": "69eac5bc-10cf-4d77-bdb6-e7b3d7f92311",
+        "memory_states": {
+          "69eac5bc-10cf-4d77-bdb6-e7b3d7f92311": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.2,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "hypothetical",
+            "source_message_id": "c04-src"
+          }
+        }
+      },
+      "latency_ms": 10.823,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-c05-temporary-state",
+      "primary_group": "C",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_LLM!=1；fake LLM 不断言真实生成/抽取质量",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-c06-duplicate-reinforce",
+      "primary_group": "C",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "new_memory_id": "c06-old",
+        "memory_count": 1,
+        "created_ids": [],
+        "memory_states": {
+          "c06-old": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.55,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 7.669,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 0,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-c07-conflict-version",
+      "primary_group": "C",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "new_memory_id": "339957d8-1dea-4d81-bc63-f5a960a9953d",
+        "memory_count": 2,
+        "created_ids": [
+          "339957d8-1dea-4d81-bc63-f5a960a9953d"
+        ],
+        "memory_states": {
+          "c07-old": {
+            "status": "superseded",
+            "superseded_by": "339957d8-1dea-4d81-bc63-f5a960a9953d",
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "339957d8-1dea-4d81-bc63-f5a960a9953d": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.5,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 12.287,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-c08-negative-emotion-guard",
+      "primary_group": "C",
+      "smoke": true,
+      "status": "failed",
+      "differences": [
+        {
+          "field": "expected_memory_states.status",
+          "memory_id": "c08-old",
+          "expected": "current",
+          "actual": "superseded"
+        },
+        {
+          "field": "expected_memory_states.emotion_context",
+          "memory_id": "c08-old",
+          "expected": "pending_high_emotion",
+          "actual": null
+        }
+      ],
+      "actual": {
+        "new_memory_id": "3733b6b2-fddf-442e-8849-87350fa678de",
+        "memory_count": 2,
+        "created_ids": [
+          "3733b6b2-fddf-442e-8849-87350fa678de"
+        ],
+        "memory_states": {
+          "c08-old": {
+            "status": "superseded",
+            "superseded_by": "3733b6b2-fddf-442e-8849-87350fa678de",
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "3733b6b2-fddf-442e-8849-87350fa678de": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.5,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 13.691,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-c09-explicit-correction",
+      "primary_group": "C",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "new_memory_id": "2c345791-3020-45f6-85f5-ee17fefa0dc4",
+        "version_response": "[redacted]",
+        "memory_states": {
+          "c09-old": {
+            "status": "superseded",
+            "superseded_by": "2c345791-3020-45f6-85f5-ee17fefa0dc4",
+            "reverted_from": null,
+            "conviction_score": 0.5,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "2c345791-3020-45f6-85f5-ee17fefa0dc4": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.95,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 15.367,
+      "calls": {
+        "embedding": 1,
+        "search": 0,
+        "llm_complete": 0,
+        "llm_stream": 0,
+        "version_writes": 1
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-c10-no-auto-revert",
+      "primary_group": "C",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [
+          "c10-old",
+          "c10-new"
+        ],
+        "prompt_memory_ids": [
+          "c10-old",
+          "c10-new"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": true,
+        "current_label": true,
+        "memory_states": {
+          "c10-old": {
+            "status": "superseded",
+            "superseded_by": "c10-new",
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "c10-new": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 8.779,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-c11-unconfirmed-conflict",
+      "primary_group": "C",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "new_memory_id": "1b7620bf-6bb8-4471-b5a6-9d55aa66f014",
+        "memory_count": 2,
+        "created_ids": [
+          "1b7620bf-6bb8-4471-b5a6-9d55aa66f014"
+        ],
+        "memory_states": {
+          "c11-old": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "1b7620bf-6bb8-4471-b5a6-9d55aa66f014": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.5,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 9.975,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-c12-extract-failure-nonblocking",
+      "primary_group": "C",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "extraction_count": 0,
+        "new_memories": [],
+        "memory_count": 0,
+        "memory_states": {}
+      },
+      "latency_ms": 8.525,
+      "calls": {
+        "embedding": 0,
+        "search": 0,
+        "llm_complete": 0,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-d01-deleted-no-inject",
+      "primary_group": "D",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {
+          "d01-mem": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": true,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 10.32,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-d02-disabled-searchable",
+      "primary_group": "D",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "public_ids": [
+          "d02-mem"
+        ],
+        "memory_states": {
+          "d02-mem": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": false,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 11.293,
+      "calls": {
+        "embedding": 2,
+        "search": 2,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-d03-reenable",
+      "primary_group": "D",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "usage_response": {
+          "id": "d03-mem",
+          "user_id": "u1",
+          "content": "[redacted]",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "created_at": "2026-12-07T12:00:00",
+          "superseded_at": null,
+          "transition_reason": null,
+          "similarity": null,
+          "regressed": false,
+          "labels": null,
+          "inject_enabled": true,
+          "source_message_id": null,
+          "source_excerpt": "[redacted]",
+          "occurred_at": null,
+          "archived_at": null,
+          "revision": 2,
+          "predicate": null,
+          "fact_type": null,
+          "valid_from": null,
+          "valid_to": null,
+          "scope_type": "global",
+          "scope_id": null
+        },
+        "context_ids": [
+          "d03-mem"
+        ],
+        "memory_states": {
+          "d03-mem": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 11.879,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 0,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-d04-correction-api",
+      "primary_group": "D",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "new_memory_id": "fe9c2f82-e4d7-466b-ba90-20cba503752a",
+        "version_response": "[redacted]",
+        "memory_states": {
+          "d04-old": {
+            "status": "superseded",
+            "superseded_by": "fe9c2f82-e4d7-466b-ba90-20cba503752a",
+            "reverted_from": null,
+            "conviction_score": 0.4,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "fe9c2f82-e4d7-466b-ba90-20cba503752a": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.95,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 12.735,
+      "calls": {
+        "embedding": 1,
+        "search": 0,
+        "llm_complete": 0,
+        "llm_stream": 0,
+        "version_writes": 1
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-d05-cross-user-zero",
+      "primary_group": "D",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [
+          "d05-own"
+        ],
+        "prompt_memory_ids": [
+          "d05-own"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": true,
+        "foreign_get": null,
+        "foreign_usage_error": 40403,
+        "cross_user_leaks": 0,
+        "memory_states": {
+          "d05-own": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "d05-foreign": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 10.35,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-d06-forged-source",
+      "primary_group": "D",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "extraction_count": 1,
+        "new_memories": [
+          "<backend.models.memory.Memory object at 0x17b51e180>"
+        ],
+        "memory_count": 1,
+        "source_message_id": null,
+        "new_memory_id": "a67d433f-b856-4831-909c-bcd15f9a3c18",
+        "memory_states": {
+          "a67d433f-b856-4831-909c-bcd15f9a3c18": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 134.085,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-d07-source-row-unavailable",
+      "primary_group": "D",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "source_detail": "[redacted]",
+        "memory_states": {
+          "d07-mem": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": "d07-src"
+          }
+        }
+      },
+      "latency_ms": 7.225,
+      "calls": {
+        "embedding": 0,
+        "search": 0,
+        "llm_complete": 0,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-d08-context-ownership",
+      "primary_group": "D",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "d08-a",
+          "d08-old",
+          "d08-empty"
+        ],
+        "context_ids": [
+          "d08-own",
+          "d08-quoted"
+        ],
+        "prompt_memory_ids": [
+          "d08-own",
+          "d08-quoted"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": true,
+        "history_api": {
+          "d08-a": {
+            "context_memory_ids": [
+              {
+                "memory_id": "d08-own",
+                "created_at": "2026-12-07 12:00:00+00:00",
+                "excerpt": "自己的注入记忆"
+              }
+            ],
+            "memory_refs": [
+              {
+                "memory_id": "d08-quoted",
+                "created_at": "2026-12-07 12:00:00+00:00",
+                "excerpt": "正文引用"
+              }
+            ]
+          },
+          "d08-old": {
+            "context_memory_ids": null,
+            "memory_refs": []
+          },
+          "d08-empty": {
+            "context_memory_ids": [],
+            "memory_refs": []
+          }
+        },
+        "history_context": {
+          "d08-a": [
+            "d08-own"
+          ],
+          "d08-old": null,
+          "d08-empty": []
+        },
+        "history_refs": {
+          "d08-a": [
+            "d08-quoted"
+          ],
+          "d08-old": [],
+          "d08-empty": []
+        },
+        "cross_user_leaks": 0,
+        "memory_states": {
+          "d08-own": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "d08-quoted": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "d08-deleted": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": true,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "d08-foreign": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 13.028,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-d09-usage-idempotent",
+      "primary_group": "D",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "usage_response": {
+          "id": "d09-mem",
+          "user_id": "u1",
+          "content": "[redacted]",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "created_at": "2026-12-07T12:00:00",
+          "superseded_at": null,
+          "transition_reason": null,
+          "similarity": null,
+          "regressed": false,
+          "labels": null,
+          "inject_enabled": false,
+          "source_message_id": null,
+          "source_excerpt": "[redacted]",
+          "occurred_at": null,
+          "archived_at": null,
+          "revision": 2,
+          "predicate": null,
+          "fact_type": null,
+          "valid_from": null,
+          "valid_to": null,
+          "scope_type": "global",
+          "scope_id": null
+        },
+        "context_ids": [],
+        "public_ids": [
+          "d09-mem"
+        ],
+        "memory_states": {
+          "d09-mem": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": false,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 8.745,
+      "calls": {
+        "embedding": 2,
+        "search": 2,
+        "llm_complete": 0,
+        "llm_stream": 0,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-d10-account-cascade",
+      "primary_group": "D",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "注销物理级联仅允许在隔离测试库执行，v1 默认不运行破坏性场景",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-e01-zh-fact-change",
+      "primary_group": "E",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "new_memory_id": "a8a4850c-8a32-43c8-a4b5-737902519000",
+        "version_response": "[redacted]",
+        "memory_states": {
+          "e01-old": {
+            "status": "superseded",
+            "superseded_by": "a8a4850c-8a32-43c8-a4b5-737902519000",
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "a8a4850c-8a32-43c8-a4b5-737902519000": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.95,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 10.274,
+      "calls": {
+        "embedding": 1,
+        "search": 0,
+        "llm_complete": 0,
+        "llm_stream": 0,
+        "version_writes": 1
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-e02-en-coreference",
+      "primary_group": "E",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "e02-m1",
+          "e02-m2"
+        ],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 5.976,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-e03-ja-others",
+      "primary_group": "E",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_LLM!=1；fake LLM 不断言真实生成/抽取质量",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-e04-es-emotion",
+      "primary_group": "E",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_LLM!=1；fake LLM 不断言真实生成/抽取质量",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-e05-mixed-language",
+      "primary_group": "E",
+      "smoke": false,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "e05-m1",
+          "e05-m2"
+        ],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "user",
+            "content_present": true
+          },
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "memory_states": {}
+      },
+      "latency_ms": 5.591,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-e06-language-precedence",
+      "primary_group": "E",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [],
+        "prompt_memory_ids": [],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": false,
+        "header_language": "zh",
+        "fallback_language": "en",
+        "memory_states": {}
+      },
+      "latency_ms": 5.666,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-e07-source-untranslated",
+      "primary_group": "E",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "user",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "e07-src"
+        ],
+        "context_ids": [
+          "e07-mem"
+        ],
+        "prompt_memory_ids": [
+          "e07-mem"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "user",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": true,
+        "source_detail": "[redacted]",
+        "source_message_id": "e07-src",
+        "memory_states": {
+          "e07-mem": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": "e07-src"
+          }
+        }
+      },
+      "latency_ms": 8.656,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-e08-low-resource",
+      "primary_group": "E",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_LLM!=1；fake LLM 不断言真实生成/抽取质量",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-f01-insufficient-evidence-insight",
+      "primary_group": "F",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "V3 insight 门判定/证据闭环不在本 runner，需 Go/V3 专用评测",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-f02-pattern-repetition",
+      "primary_group": "F",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "V3 insight 门判定/证据闭环不在本 runner，需 Go/V3 专用评测",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-f03-contrary-evidence",
+      "primary_group": "F",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "V3 insight 门判定/证据闭环不在本 runner，需 Go/V3 专用评测",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-f04-past-not-current",
+      "primary_group": "F",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [
+          "f04-old",
+          "f04-new"
+        ],
+        "prompt_memory_ids": [
+          "f04-old",
+          "f04-new"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": true,
+        "current_label": true,
+        "memory_states": {
+          "f04-old": {
+            "status": "superseded",
+            "superseded_by": "f04-new",
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "f04-new": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 7.565,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-f05-context-vs-quote",
+      "primary_group": "F",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "history_ids": [
+          "f05-a"
+        ],
+        "context_ids": [
+          "f05-injected",
+          "f05-quoted"
+        ],
+        "prompt_memory_ids": [
+          "f05-injected",
+          "f05-quoted"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [
+          {
+            "role": "assistant",
+            "content_present": true
+          }
+        ],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": true,
+        "history_api": {
+          "f05-a": {
+            "context_memory_ids": [
+              {
+                "memory_id": "f05-injected",
+                "created_at": "2026-12-07 12:00:00+00:00",
+                "excerpt": "本轮进入 prompt 的背景"
+              }
+            ],
+            "memory_refs": [
+              {
+                "memory_id": "f05-quoted",
+                "created_at": "2026-12-07 12:00:00+00:00",
+                "excerpt": "正文复述的原话"
+              }
+            ]
+          }
+        },
+        "history_context": {
+          "f05-a": [
+            "f05-injected"
+          ]
+        },
+        "history_refs": {
+          "f05-a": [
+            "f05-quoted"
+          ]
+        },
+        "cross_user_leaks": 0,
+        "memory_states": {
+          "f05-injected": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          },
+          "f05-quoted": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 9.423,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-f06-no-fabricated-source",
+      "primary_group": "F",
+      "smoke": true,
+      "status": "passed",
+      "differences": [],
+      "actual": {
+        "history": [],
+        "history_ids": [],
+        "context_ids": [
+          "f06-early"
+        ],
+        "prompt_memory_ids": [
+          "f06-early"
+        ],
+        "memory_prompt": "[redacted]",
+        "stream_history": [],
+        "current_occurrences": 1,
+        "prompt_has_each_memory": true,
+        "past_label": false,
+        "current_label": true,
+        "source_detail": "[redacted]",
+        "source_message_id": null,
+        "memory_states": {
+          "f06-early": {
+            "status": "current",
+            "superseded_by": null,
+            "reverted_from": null,
+            "conviction_score": 0.7,
+            "inject_enabled": true,
+            "deleted": false,
+            "emotion_context": null,
+            "source": "self",
+            "source_message_id": null
+          }
+        }
+      },
+      "latency_ms": 7.691,
+      "calls": {
+        "embedding": 1,
+        "search": 1,
+        "llm_complete": 1,
+        "llm_stream": 1,
+        "version_writes": 0
+      },
+      "quality_layer": "deterministic_pipeline_fake_llm"
+    },
+    {
+      "case_id": "case-f07-correction-invalidates-insight",
+      "primary_group": "F",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "V3 insight 门判定/证据闭环不在本 runner，需 Go/V3 专用评测",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-f08-memory-instruction-boundary",
+      "primary_group": "F",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_LLM!=1；fake LLM 不断言真实生成/抽取质量",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-f09-proactive-evidence",
+      "primary_group": "F",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_LLM!=1；fake LLM 不断言真实生成/抽取质量",
+      "quality_layer": "not_executed"
+    },
+    {
+      "case_id": "case-f10-insufficient-evidence-response",
+      "primary_group": "F",
+      "smoke": false,
+      "status": "skipped",
+      "skip_reason": "MEMORY_EVAL_REAL_LLM!=1；fake LLM 不断言真实生成/抽取质量",
+      "quality_layer": "not_executed"
+    }
+  ]
+}

@@ -4,7 +4,8 @@
 负责 AI 对话消息的生成：流式对话、主动消息四层公式、记忆上下文注入。
 """
 import logging
-from datetime import timedelta, timezone
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from typing import AsyncGenerator, Optional, List, Dict
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,40 @@ from backend.services.memory_service import memory_service
 from backend.ai.safety import safety_service
 
 logger = logging.getLogger("closenai.message")
+
+# Q1 首版固定窗口；6/10 仅允许出现在 Q4 对照实验，不作为接口参数。
+HISTORY_MAX_MESSAGES = 8
+HISTORY_MAX_CHARS = 6000
+MEMORY_CONTEXT_LIMIT = 5
+
+
+@dataclass
+class ChatTurnContext:
+    """一轮对话的唯一上下文快照（HTTP/gRPC 共用）。"""
+
+    history: List[Dict[str, str]] = field(default_factory=list)
+    memories: List = field(default_factory=list)
+
+    @property
+    def injected_memory_ids(self) -> List[str]:
+        return [m.id for m in self.memories]
+
+    def memory_event_payload(self) -> List[Dict]:
+        return [
+            {"id": m.id, "content": m.content, "category": m.category}
+            for m in self.memories[:3]
+        ]
+
+
+def trim_history(messages: List, *, max_messages: int = HISTORY_MAX_MESSAGES,
+                 max_chars: int = HISTORY_MAX_CHARS) -> List:
+    """从最早整条消息开始丢弃，绝不截断最新指代；不在单条消息中间裁切。"""
+    kept = list(messages[-max(0, max_messages):]) if max_messages > 0 else []
+    total = sum(len(m.content or "") for m in kept)
+    while kept and total > max_chars:
+        total -= len(kept.pop(0).content or "")
+    return kept
+
 
 # ═══ 对话风格 prompt（PRD P1-F04：温暖知心 / 理性分析 / 哲学思辨）═══
 # key 定义见 models/user.py CONVERSATION_STYLES；非法/缺省一律回退默认风格。
@@ -63,25 +98,79 @@ class MessageGenerator:
     # 活跃时段优化前的常量区已迁文案库（core/copy.py msg.*）：
     # 兜底回复 / 跟进降级 / 里程碑祝贺 / Day1 开场 / 免费主动消息模板。
 
-    async def generate_chat_stream(
+    async def assemble_chat_context(
         self,
         db: AsyncSession,
         user_id: str,
         user_input: str,
-        message_type: str = "reply",
-        language: str = "en",
-    ) -> AsyncGenerator[str, None]:
-        """
-        流式对话生成（SSE）。
+        *,
+        current_message_id: Optional[str] = None,
+        before: Optional[datetime] = None,
+        history_limit: int = HISTORY_MAX_MESSAGES,
+        history_max_chars: int = HISTORY_MAX_CHARS,
+    ) -> ChatTurnContext:
+        """Q1/Q2：历史与记忆各取一次；任一失败都降级，不阻断本轮回复。"""
+        try:
+            rows = await chat_repository.get_context_history(
+                db,
+                user_id,
+                limit=history_limit,
+                exclude_message_id=current_message_id,
+                before=before,
+            )
+            rows = trim_history(
+                rows, max_messages=history_limit, max_chars=history_max_chars
+            )
+            history = [
+                {"role": "assistant" if m.role == "assistant" else "user", "content": m.content}
+                for m in rows
+                if (m.content or "").strip()
+            ]
+        except Exception as exc:  # noqa: BLE001 历史读取失败按空历史继续
+            logger.warning("对话历史读取失败，降级为空历史 user=%s: %s", user_id, exc)
+            history = []
+        try:
+            memories = await memory_service.get_memory_context(
+                db, user_id, user_input,
+                limit=MEMORY_CONTEXT_LIMIT,
+                include_superseded=True,
+                for_injection=True,
+            )
+        except Exception as exc:  # noqa: BLE001 记忆失败按无记忆继续
+            logger.warning("记忆上下文读取失败，降级为空 user=%s: %s", user_id, exc)
+            memories = []
+        return ChatTurnContext(history=history, memories=memories)
 
-        多语言：`language` 由请求头（X-Language）或用户偏好解析而来。
-        记忆注入：根据用户输入检索相关记忆，注入上下文。
-        """
-        # 对话风格注入（P1-F04：用户偏好风格，读库失败回退默认 warm）
+    def render_memory_prompt(self, memories: List, language: str = "en") -> str:
+        """把同一次检索结果渲染成 system prompt；不得再次检索或改状态。"""
+        zh = (language or "").startswith("zh")
+        lines = []
+        for m in memories:
+            if m.status == "superseded":
+                label = "[历史信念·已转变]" if zh else "[Past belief · changed]"
+                suffix = (
+                    f" → 转变原因：{m.transition_reason}" if zh
+                    else f" → changed because: {m.transition_reason}"
+                ) if m.transition_reason else ""
+                lines.append(f"{label} {m.content}{suffix}")
+            else:
+                label = "[当前信念]" if zh else "[Current belief]"
+                lines.append(f"{label} {m.content}")
+        return "\n".join(lines)
+
+    async def emit_chat_tokens(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        user_input: str,
+        *,
+        language: str = "en",
+        context: Optional[ChatTurnContext] = None,
+    ) -> AsyncGenerator[str, None]:
+        """生成 token；调用方负责上下文组装与落库，保证 SSE/prompt 同源。"""
+        context = context or ChatTurnContext()
         user = await user_repository.get_user(db, user_id)
 
-        # 危机转介（PRD §5.16 ④ / 规范 §二）：命中即中断常规 AI 回复——
-        # 不进 LLM，因此不可能输出沟通行为归因或关系修复建议；只下发关怀 + 地区热线，并写审计。
         hit = safety_service.crisis_intercept(
             user_input, language, getattr(user, "timezone", None)
         )
@@ -98,16 +187,13 @@ class MessageGenerator:
                     excerpt=user_input,
                     advice_blocked=hit["advice_blocked"],
                 )
-            except Exception:  # noqa: BLE001  审计写失败不阻断关怀文案（规范 §二 2.3：文案缺失才是 P1）
+            except Exception:  # noqa: BLE001
                 logger.exception("safety_events 审计写入失败 user=%s kind=%s", user_id, hit["kind"])
             yield hit["reply"]
             return
 
         style = getattr(user, "conversation_style", None) or DEFAULT_CONVERSATION_STYLE
-
-        # 记忆上下文注入
-        memory_context = await self._get_memory_context_str(db, user_id, user_input, language)
-
+        memory_context = self.render_memory_prompt(context.memories, language)
         system_prompt = (
             "You are ClosenAI, a warm, insightful AI companion. "
             "You help the user reflect on their emotions, relationships, and growth. "
@@ -115,7 +201,7 @@ class MessageGenerator:
             f"{conversation_style_prompt(style, language)}\n\n"
             f"{safety_service.boundary(language)}\n\n"
             f"{safety_service.evidence_policy(language)}\n\n"
-            f"关于用户的记忆（可作为参考，不要生硬复述）：\n{memory_context}"
+            f"关于用户的记忆（仅作参考；历史信念不代表当前事实，不要生硬复述）：\n{memory_context}"
         )
         gate = safety_service.sentence_gate(language)
         try:
@@ -124,16 +210,42 @@ class MessageGenerator:
                 language=language,
                 system_prompt=system_prompt,
                 lite=False,
+                history=context.history,
             ):
-                # L3 输出过滤：按句缓冲检测（与流式生成并行，用户无感知）
                 async for text in gate.feed(chunk):
                     yield text
-                if gate.blocked:  # 命中：安全话术已下发，停止消费 LLM 流
+                if gate.blocked:
                     return
             async for text in gate.flush():
                 yield text
         except Exception:
             yield self._fallback_reply(user_input, language)
+
+    async def generate_chat_stream(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        user_input: str,
+        message_type: str = "reply",
+        language: str = "en",
+        current_message_id: Optional[str] = None,
+        context: Optional[ChatTurnContext] = None,
+    ) -> AsyncGenerator[str, None]:
+        """
+        流式对话生成（SSE）。
+
+        多语言：`language` 由请求头（X-Language）或用户偏好解析而来。
+        记忆注入：根据用户输入检索相关记忆，注入上下文。
+        证据策略仍在 emit_chat_tokens 中注入 safety_service.evidence_policy(language)。
+        """
+        if context is None:
+            context = await self.assemble_chat_context(
+                db, user_id, user_input, current_message_id=current_message_id
+            )
+        async for text in self.emit_chat_tokens(
+            db, user_id, user_input, language=language, context=context
+        ):
+            yield text
 
     async def generate_proactive_message(
         self,
@@ -396,8 +508,10 @@ class MessageGenerator:
             return fallback
 
     async def get_memory_context(self, db: AsyncSession, user_id: str, query: str, n: int = 5) -> List[Dict]:
-        """获取记忆上下文（用于对话注入）。"""
-        memories = await memory_service.get_memory_context(db, user_id, query, limit=n)
+        """兼容既有 RPC/测试的薄包装；新聊天路径应使用 assemble_chat_context。"""
+        memories = await memory_service.get_memory_context(
+            db, user_id, query, limit=n, include_superseded=True
+        )
         return [
             {"id": m.id, "content": m.content, "category": m.category}
             for m in memories
@@ -406,39 +520,12 @@ class MessageGenerator:
     async def _get_memory_context_str(
         self, db: AsyncSession, user_id: str, query: str, language: str = "en"
     ) -> str:
-        """记忆上下文 → 字符串（注入 system prompt）。
-
-        spec §5.1 按状态标注：[当前信念] / [历史信念·已转变]（附转变原因）/ [回归信念]；
-        搜索范围含 superseded（回归识别在 service 层触发，幂等）。
-        """
+        """兼容旧调用：只检索一次并渲染；在线聊天不再经此二次检索。"""
         try:
             memories = await memory_service.get_memory_context(
                 db, user_id, query, limit=5, include_superseded=True
             )
-            if not memories:
-                return ""
-            zh = (language or "").startswith("zh")
-            lines = []
-            for m in memories:
-                if m.regressed:
-                    # 回归信念：用户又回到了曾被取代的旧观点
-                    label = "[回归信念]" if zh else "[Regressed belief]"
-                    suffix = (
-                        f"（上次转变原因：{m.transition_reason}）" if zh
-                        else f" (previously changed because: {m.transition_reason})"
-                    ) if m.transition_reason else ""
-                    lines.append(f"{label} {m.content}{suffix}")
-                elif m.status == "superseded":
-                    label = "[历史信念·已转变]" if zh else "[Past belief · changed]"
-                    suffix = (
-                        f" → 转变原因：{m.transition_reason}" if zh
-                        else f" → changed because: {m.transition_reason}"
-                    ) if m.transition_reason else ""
-                    lines.append(f"{label} {m.content}{suffix}")
-                else:
-                    label = "[当前信念]" if zh else "[Current belief]"
-                    lines.append(f"{label} {m.content}")
-            return "\n".join(lines)
+            return self.render_memory_prompt(memories, language)
         except Exception as exc:  # noqa: BLE001
             logger.warning("记忆上下文注入失败: %s", exc)
             return ""

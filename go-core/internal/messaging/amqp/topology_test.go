@@ -239,15 +239,24 @@ func TestEventRoutesHaveNoQueueBound(t *testing.T) {
 //  3. 真 `Declare()` 之后，这条键确实绑在了它自己的队列上，且队列在 purpose 队列清单里
 //     （有阶梯、有终态，而不是一个孤立队列）。
 func TestEventRoutesAreClaimedByAQueue(t *testing.T) {
-	if len(EventRoutes) != 1 {
-		t.Fatalf("EventRoutes 有 %d 条，本批只准有 source.deleted 一条：%v", len(EventRoutes), EventRoutes)
+	if len(EventRoutes) != 2 {
+		t.Fatalf("EventRoutes 有 %d 条，必须恰好包含 deleted 与 lifecycle：%v", len(EventRoutes), EventRoutes)
+	}
+	wantRoutes := map[string]string{
+		"source.deleted":           "go.source.deleted",
+		"source.lifecycle_changed": "go.source.deleted",
+	}
+	for _, r := range EventRoutes {
+		wantQueue, ok := wantRoutes[r.RoutingKey]
+		if !ok || r.Queue != wantQueue || r.Exchange != ExchangeEvents || r.Kind != KindEvent {
+			t.Errorf("意外或错误的 EventRoute=%+v，want key→queue %v", r, wantRoutes)
+		}
+		delete(wantRoutes, r.RoutingKey)
+	}
+	if len(wantRoutes) != 0 {
+		t.Errorf("缺少事件路由：%v", wantRoutes)
 	}
 	r := EventRoutes[0]
-	if r.RoutingKey != "source.deleted" || r.Queue != "go.source.deleted" ||
-		r.Exchange != ExchangeEvents || r.Kind != KindEvent {
-		t.Errorf("EventRoutes[0]=%+v，应为 source.deleted→go.source.deleted（%s，Kind=event）",
-			r, ExchangeEvents)
-	}
 	for _, key := range EventRoutingKeys() {
 		if key == r.RoutingKey {
 			t.Errorf("source.deleted 竟然在 domain 的十条事件键里 ⇒ EventBindingGap 的口径要重读")

@@ -37,12 +37,22 @@ const cutoverMemories = "memories"
 // （列表多一条 status='current'，详情没有），合并成一支会让 superseded 行
 // 在详情里也读不到，而那是今天可观测的行为差异。
 type MemoryStore interface {
-	// MemoryList 是 list()：category 为空串时不加那条过滤（Python 的 `if category:` 是假值判据）。
+	// MemoryList 是 list()：category 为空串时不加那条过滤（Python 的 `if category:` 是假值判据）；
+	// includeArchived=true 对应 Q10 的显式查看归档，不再追加 archived_at IS NULL。
+	// 保留既有 N8 fake 的四参签名；归档筛选由可选接口 ArchiveAwareMemoryStore 扩展，
+	// 避免为了 Q10 一次性改动所有跨进程测试替身。
 	MemoryList(ctx context.Context, userID string, limit int64,
 		category string) ([]domain.MemoryRow, error)
 	// MemoryByID 是 get()：found=false 同时覆盖「没有这一行」与「这行是别人的」。
 	MemoryByID(ctx context.Context, memoryID,
 		userID string) (row domain.MemoryRow, found bool, err error)
+}
+
+// ArchiveAwareMemoryStore 由真实 PG store 实现；旧 fake 不实现时默认隐藏归档，
+// 与 Q10 之前的测试数据/契约保持兼容。
+type ArchiveAwareMemoryStore interface {
+	MemoryListIncludingArchived(ctx context.Context, userID string, limit int64,
+		category string, includeArchived bool) ([]domain.MemoryRow, error)
 }
 
 // Batch6 是这批的依赖集合。为 nil 时两条路由不注册（见 server.go），口径同批 1–5。
@@ -68,6 +78,29 @@ func memoryResponseValue(row domain.MemoryRow) *pyValue {
 	v.set("similarity", pyNullValue())
 	v.set("regressed", pyBoolValue(false))
 	v.set("labels", memoryLabelsValue(row.Labels))
+	// Q3：regressed 仅为旧客户端保留，恒 false。其余 Q5/Q6/Q10 字段必须来自
+	// MemoryRow 的真实列/来源查询；bool 零值 false 对未显式赋值的旧假件也成立，
+	// 但生产 SQL 对旧 schema 会直接报错，不会把缺列伪装成「已停用」。
+	v.set("inject_enabled", pyBoolValue(row.InjectEnabled))
+	v.set("source_message_id", optionalText(row.HasSourceMessageID, row.SourceMessageID))
+	v.set("source_excerpt", optionalText(row.HasSourceExcerpt, row.SourceExcerpt))
+	v.set("occurred_at", optionalISO(row.HasOccurredAt, row.OccurredAt))
+	v.set("archived_at", optionalISO(row.HasArchivedAt, row.ArchivedAt))
+	revision := row.Revision
+	if revision == 0 {
+		revision = 1
+	}
+	v.set("revision", pyIntValue(revision))
+	v.set("predicate", optionalText(row.HasPredicate, row.Predicate))
+	v.set("fact_type", optionalText(row.HasFactType, row.FactType))
+	v.set("valid_from", optionalISO(row.HasValidFrom, row.ValidFrom))
+	v.set("valid_to", optionalISO(row.HasValidTo, row.ValidTo))
+	scope := row.ScopeType
+	if scope == "" {
+		scope = "global"
+	}
+	v.set("scope_type", pyStringValue(scope))
+	v.set("scope_id", optionalText(row.HasScopeID, row.ScopeID))
 	return v
 }
 

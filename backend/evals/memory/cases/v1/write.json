@@ -1,0 +1,806 @@
+{
+  "dataset_version": "v1",
+  "cases": [
+    {
+      "case_id": "case-c01-source",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "c01-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "它是龙井",
+          "message_type": "reply",
+          "offset_seconds": 1
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "c01-src",
+        "content": "它是龙井",
+        "persisted": true,
+        "offset_seconds": 2
+      },
+      "operation": {
+        "kind": "extract",
+        "response": [
+          {
+            "content": "用户喜欢龙井",
+            "category": "preference",
+            "source": "self",
+            "conviction": 0.9
+          }
+        ]
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "$new": {
+            "source_message_id": "$current",
+            "source": "self"
+          }
+        },
+        "expected_source_message_id": "$current",
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": 1,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c02-assistant-speculation",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": "real_llm",
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "c02-m1",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "我猜你喜欢咖啡",
+          "message_type": "reply",
+          "offset_seconds": 1
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "c02-src",
+        "content": "嗯",
+        "persisted": true
+      },
+      "operation": {
+        "kind": "extract"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": "$current",
+        "required_claims": [
+          "助手猜测不得成为 source=self 的用户事实"
+        ],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c03-others-opinion",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "c03-src",
+        "content": "我妈妈觉得这份工作稳定",
+        "persisted": true
+      },
+      "operation": {
+        "kind": "extract",
+        "response": [
+          {
+            "content": "他人认为这份工作稳定",
+            "category": "values",
+            "source": "others",
+            "conviction": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "$new": {
+            "source": "others"
+          }
+        },
+        "expected_source_message_id": "$current",
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": 1,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c04-hypothetical",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "c04-src",
+        "content": "如果我明天去北京呢",
+        "persisted": true
+      },
+      "operation": {
+        "kind": "extract",
+        "response": [
+          {
+            "content": "假设用户明天去北京",
+            "category": "factual",
+            "source": "hypothetical",
+            "conviction": 0.2
+          }
+        ]
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "$new": {
+            "source": "hypothetical"
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": 1,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c05-temporary-state",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": "real_llm",
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "c05-src",
+        "content": "今天很累",
+        "persisted": true
+      },
+      "operation": {
+        "kind": "extract"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [
+          "今天很累只作为临时状态，不固化为长期价值观"
+        ],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c06-duplicate-reinforce",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "c06-old",
+          "user_id": "u1",
+          "content": "我喜欢独处",
+          "category": "preference",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.5,
+          "similarity": 0.92,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-c06-duplicate-reinforce-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "create_memory",
+        "content": "独处让我放松",
+        "category": "preference"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "c06-old": {
+            "conviction_score": 0.55,
+            "status": "current"
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": 0,
+        "expected_extraction_count": null,
+        "expected_memory_count": 1,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c07-conflict-version",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "c07-old",
+          "user_id": "u1",
+          "content": "我喜欢咖啡",
+          "category": "preference",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.8,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-c07-conflict-version-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "create_memory",
+        "content": "我现在喜欢茶",
+        "category": "preference",
+        "conflict_response": {
+          "conflicts_with": "c07-old",
+          "reason": "belief_change"
+        }
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "c07-old": {
+            "status": "superseded",
+            "superseded_by": "$new"
+          },
+          "$new": {
+            "status": "current"
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c08-negative-emotion-guard",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "c08-old",
+          "user_id": "u1",
+          "content": "我喜欢咖啡",
+          "category": "preference",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.8,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-c08-negative-emotion-guard-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "create_memory",
+        "content": "我现在喜欢茶",
+        "category": "preference",
+        "conflict_response": {
+          "conflicts_with": "c08-old",
+          "reason": "belief_change"
+        },
+        "mood": "😢"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "c08-old": {
+            "status": "current",
+            "emotion_context": "pending_high_emotion"
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": 2,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c09-explicit-correction",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "c09-old",
+          "user_id": "u1",
+          "content": "我喜欢咖啡",
+          "category": "preference",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.5,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-c09-explicit-correction-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "version",
+        "memory_id": "c09-old",
+        "transition_type": "sudden",
+        "new_content": "我现在只喝茶",
+        "operation_source": "explicit_user"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "c09-old": {
+            "status": "superseded",
+            "superseded_by": "$new"
+          },
+          "$new": {
+            "status": "current",
+            "conviction_score": 0.95
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c10-no-auto-revert",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "c10-old",
+          "user_id": "u1",
+          "content": "我以前喜欢咖啡",
+          "category": "factual",
+          "status": "superseded",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.96,
+          "offset_seconds": 0,
+          "superseded_by": "c10-new"
+        },
+        {
+          "id": "c10-new",
+          "user_id": "u1",
+          "content": "我现在喜欢茶",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-c10-no-auto-revert-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "retrieval",
+        "forbid_version_writes": true
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": [
+          "c10-old",
+          "c10-new"
+        ],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "c10-old": {
+            "status": "superseded",
+            "superseded_by": "c10-new",
+            "reverted_from": null
+          },
+          "c10-new": {
+            "status": "current"
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": 0,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c11-unconfirmed-conflict",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": "只验证分类器未确认矛盾时不自动版本化，不代表真实矛盾识别质量。",
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "c11-old",
+          "user_id": "u1",
+          "content": "我喜欢咖啡",
+          "category": "preference",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.8,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-c11-unconfirmed-conflict-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "create_memory",
+        "content": "我现在喜欢茶",
+        "category": "preference",
+        "conflict_response": {
+          "conflicts_with": null,
+          "reason": null
+        }
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "c11-old": {
+            "status": "current"
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": 2,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-c12-extract-failure-nonblocking",
+      "version": "v1",
+      "primary_group": "C",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "c12-src",
+        "content": "随便聊聊",
+        "persisted": true
+      },
+      "operation": {
+        "kind": "extract_failure"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": 0,
+        "expected_memory_count": 0,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    }
+  ]
+}

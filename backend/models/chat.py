@@ -28,8 +28,11 @@ class ChatMessage(Base):
     role: Mapped[str] = mapped_column(String(10))  # user | assistant
     content: Mapped[str] = mapped_column(Text)
     ai_generated: Mapped[bool] = mapped_column(Boolean, default=False)
-    # 关联记忆上下文（用于可追溯）
+    # 正文逐字/直接引用依据（既有 proactive/成长记录语义），逗号分隔。
     memory_ids: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Q2：本轮真正进入模型 prompt 的记忆 ID 集合，逗号分隔；与正文引用分开。
+    # 旧消息保持 NULL（无法事后还原），不做伪造回填。
+    context_memory_ids: Mapped[str | None] = mapped_column(Text, nullable=True)
     # 幂等键（T5-03）：主动消息为 `proactive:<user_id>:<本地日>:<slot>`，
     # 其余写入一律 NULL（不参与唯一冲突）。键由调用方给，仓库层只负责撞约束时视为已发送。
     idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)

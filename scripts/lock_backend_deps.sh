@@ -83,7 +83,8 @@ gen() {
   uv pip compile "$input" "${extra[@]}" --python "$PY" --generate-hashes --no-annotate --no-header -o "$tmp"
   { header; cat "$tmp"; } > "$output"
   rm -f "$tmp" "${extra[1]:-}"
-  echo "→ $output（$(grep -cE '^[A-Za-z0-9][A-Za-z0-9._-]*(\[[^]]*\])?==' "$output") 个包）"
+  # 全角括号紧跟 $output 会被 bash 当成变量名的一部分（实测 unbound variable），用花括号包住。
+  echo "→ ${output}（$(grep -cE '^[A-Za-z0-9][A-Za-z0-9._-]*(\[[^]]*\])?==' "$output") 个包）"
 }
 
 gen backend/requirements.txt backend/requirements.lock

@@ -176,6 +176,25 @@
         "title": "BedtimeStepRequest",
         "type": "object"
       },
+      "Body_transcribe_api_v1_voice_transcribe_post": {
+        "properties": {
+          "audio": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "audio",
+          "duration_ms"
+        ],
+        "title": "Body_transcribe_api_v1_voice_transcribe_post",
+        "type": "object"
+      },
       "ChangePasswordRequest": {
         "description": "修改密码（旧 + 新；改密后吊销全部 refresh，强制重新登录）。",
         "properties": {
@@ -552,6 +571,20 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MemoryArchiveRequest": {
+        "description": "归档/恢复记忆；归档只影响默认列表与日常注入，不删除。",
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "archived"
+        ],
+        "title": "MemoryArchiveRequest",
+        "type": "object"
+      },
       "MemoryCardRequest": {
         "description": "记忆卡分享（M4）：只接记忆 id，正文取该条原话；归属由 repository 强制。",
         "properties": {
@@ -631,6 +664,27 @@
       "MemorySearchRequest": {
         "description": "语义搜索请求。",
         "properties": {
+          "categories": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "类别精确过滤（任一命中）",
+            "title": "Categories"
+          },
+          "include_archived": {
+            "default": true,
+            "description": "公共搜索默认包含归档；注入路径始终排除",
+            "title": "Include Archived",
+            "type": "boolean"
+          },
           "include_superseded": {
             "default": false,
             "description": "是否包含已替代记忆",
@@ -645,16 +699,116 @@
             "title": "Limit",
             "type": "integer"
           },
+          "person": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "人名词面过滤",
+            "title": "Person"
+          },
           "query": {
             "description": "搜索查询",
             "title": "Query",
             "type": "string"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "发生时间下界（含）",
+            "title": "Since"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "发生时间上界（不含）",
+            "title": "Until"
           }
         },
         "required": [
           "query"
         ],
         "title": "MemorySearchRequest",
+        "type": "object"
+      },
+      "MemoryUsageRequest": {
+        "description": "停用/恢复记忆的对话注入资格；不删除用户数据。",
+        "properties": {
+          "inject_enabled": {
+            "title": "Inject Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "inject_enabled"
+        ],
+        "title": "MemoryUsageRequest",
+        "type": "object"
+      },
+      "MemoryValidityUpdate": {
+        "description": "Set/clear validity and applicability without deleting the memory.",
+        "properties": {
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "scope_type": {
+            "default": "global",
+            "title": "Scope Type",
+            "type": "string"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          }
+        },
+        "title": "MemoryValidityUpdate",
         "type": "object"
       },
       "MemoryVersionRequest": {
@@ -3523,7 +3677,7 @@
     },
     "/api/v1/memories": {
       "get": {
-        "description": "查询记忆列表。支持按 category 过滤。",
+        "description": "查询记忆列表。支持 category 过滤；归档默认隐藏但不删除。",
         "operationId": "list_memories_api_v1_memories_get",
         "parameters": [
           {
@@ -3545,6 +3699,18 @@
             "schema": {
               "title": "Category",
               "type": "string"
+            }
+          },
+          {
+            "description": "是否包含已归档记录",
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "是否包含已归档记录",
+              "title": "Include Archived",
+              "type": "boolean"
             }
           }
         ],
@@ -3607,6 +3773,67 @@
           }
         },
         "summary": "Create Memory",
+        "tags": [
+          "memories"
+        ]
+      }
+    },
+    "/api/v1/memories/changes": {
+      "get": {
+        "description": "Incremental final-consistency feed; deleted rows are content-free tombstones.",
+        "operationId": "list_memory_changes_api_v1_memories_changes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Memory Changes",
         "tags": [
           "memories"
         ]
@@ -3767,6 +3994,159 @@
           }
         },
         "summary": "Get Memory",
+        "tags": [
+          "memories"
+        ]
+      }
+    },
+    "/api/v1/memories/{memory_id}/archive": {
+      "patch": {
+        "description": "归档/恢复：退出日常列表与注入，仍可通过 include_archived 搜索和回看。",
+        "operationId": "update_memory_archive_api_v1_memories__memory_id__archive_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {
+              "title": "Memory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryArchiveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Memory Archive",
+        "tags": [
+          "memories"
+        ]
+      }
+    },
+    "/api/v1/memories/{memory_id}/usage": {
+      "patch": {
+        "description": "停用/重新启用对话注入；幂等，不删除、不改变版本状态。",
+        "operationId": "update_memory_usage_api_v1_memories__memory_id__usage_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {
+              "title": "Memory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryUsageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Memory Usage",
+        "tags": [
+          "memories"
+        ]
+      }
+    },
+    "/api/v1/memories/{memory_id}/validity": {
+      "patch": {
+        "description": "Set applicability/validity; expired memories remain searchable/exportable.",
+        "operationId": "update_memory_validity_api_v1_memories__memory_id__validity_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {
+              "title": "Memory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryValidityUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Memory Validity",
         "tags": [
           "memories"
         ]
@@ -5376,6 +5756,46 @@
         "summary": "Update Settings",
         "tags": [
           "user"
+        ]
+      }
+    },
+    "/api/v1/voice/transcribe": {
+      "post": {
+        "description": "把音频转成文字返回；前端填入可编辑输入框，不走发送链路。",
+        "operationId": "transcribe_api_v1_voice_transcribe_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_transcribe_api_v1_voice_transcribe_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transcribe",
+        "tags": [
+          "voice"
         ]
       }
     },

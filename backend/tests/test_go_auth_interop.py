@@ -120,7 +120,9 @@ def shared_secret(monkeypatch):
 
 def test_go_test_suite_passes(go_bin: str):
     """Go 侧全量测试：goldens 逐字节 + 包内断言必须与 Python 同批绿灯。"""
-    proc = _run(go_bin, ["test", "./..."], 600)
+    # 多个 messaging 集成包共用 CLOSEN_AMQP_URL 中的同一组队列；并行包会互相 purge。
+    # 串行执行包不减少用例，只消除 broker 夹具竞争。无 AMQP 时各包仍按原条件 skip。
+    proc = _run(go_bin, ["test", "-p=1", "./..."], 600)
     assert proc.returncode == 0, proc.stdout + proc.stderr
 
 

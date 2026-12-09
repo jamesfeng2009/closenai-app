@@ -12,17 +12,23 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, KeyboardAvoidingView,
-  Platform, ActivityIndicator, Alert, type ScrollViewInstance,
+  Platform, ActivityIndicator, Alert, useWindowDimensions, type ScrollViewInstance,
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Colors, Spacing, FontSize, LineHeight, BorderRadius } from '../theme/colors';
 import { useResponsiveLayout } from '../theme/layout';
 import {
-  streamChat, moodCheckin, getGrowthDashboard,
+  streamChat, moodCheckin, getGrowthDashboard, getChatHistory,
   generateReflectionDraft, saveReflection, getUserProfile, setAiConsent, ApiError,
 } from '../services/api';
 import AIConsentModal from '../components/AIConsentModal';
 import PromptLibrarySheet from '../components/PromptLibrarySheet';
+import VoiceInputButton from '../components/VoiceInputButton';
+import {
+  CONTROL_FONT_SCALE_CAP,
+  actionAccessibilityState,
+  shouldStackAccessoryRow,
+} from '../components/accessibilityLayout';
 import {
   saveableText,
   traceabilityFor,
@@ -33,7 +39,32 @@ import { useAuth, useRequireAuth } from '../context/AuthContext';
 import { chatRepo } from '../services/db/chatRepository';
 import { chatOutboxRepo } from '../services/db/chatOutboxRepository';
 import { flushChatOutbox, pullChatHistory } from '../services/chatSync';
+import {
+  applyAssistantContext,
+  mapChatHistoryItem,
+  mergeChatMessages,
+  readAssistantContext,
+  toggleExpanded,
+  type ChatMessage as Message,
+  type ExpandedState as RefsExpanded,
+} from '../services/chatHistory';
 import { resolveMemoryRefs } from '../services/evidence';
+import { resolveOpenerState } from '../services/reflectOpener';
+import {
+  buildOpenerUiState,
+  canShowOpenerChoice,
+  reconcileOpenerFlags,
+  resolvePlaceholder,
+} from '../services/reflectOpenerPresentation';
+import {
+  reflectAbandonedProperties,
+  reflectInputStartedProperties,
+  reflectOpenedProperties,
+  reflectOpenerActionProperties,
+  reflectSentProperties,
+  voiceDictationUsedProperties,
+} from '../services/reflectTracking';
+import { mergeTranscriptIntoInput } from '../services/voiceRecorder';
 import { aiMessagesRepo } from '../services/db/aiMessagesRepository';
 import { moodCheckinRepo } from '../services/db/moodCheckinRepository';
 import { reflectionRepo } from '../services/db/reflectionRepository';
@@ -50,35 +81,20 @@ const CODE_QUOTA_EXCEEDED = 40301;
 // 与后端 ErrorCode.INVALID_PARAMS 对齐（KG-26：提示库版本过期／溯源字段非法）
 const CODE_INVALID_PARAMS = 40001;
 
-interface Message {
-  id: string;
-  role: 'user' | 'ai';
-  content: string;
-  isDraft?: boolean;
-  draftSaved?: boolean;
-  // 历史消息创建时间（本地/远端历史均有；新发送的消息与草稿无此字段）
-  created_at?: string;
-  // 草稿关联的记忆 ID（保存 Reflection 时透传给后端）
-  relatedMemoryIds?: string[] | null;
-  // 引用依据（PRD §5.19.3）：正文复述了用户原话的 AI 消息可回溯到原话+日期
-  memoryRefs?: MemoryRef[];
-}
-
-// 记忆依据折叠态（按消息 id 记录，会话内有效）
-type RefsExpanded = Record<string, boolean>;
-
 const MOOD_EMOJIS: MoodEmoji[] = ['😊', '😌', '😰', '😢', '😡', '😴'];
+
+/** 情绪名称走 i18n；emoji 本身不能作为 VoiceOver 的唯一名称。 */
+const MOOD_OPTION_KEYS: Record<MoodEmoji, string> = {
+  '😊': 'happy',
+  '😌': 'calm',
+  '😰': 'anxious',
+  '😢': 'sad',
+  '😡': 'angry',
+  '😴': 'tired',
+};
 // 签到附一句话的长度上限：与后端 MoodCheckinRequest.note 的 max_length（schemas.py:87）同值。
 // 另设一个更小的数＝长出第二真源，界面上会被后端打回「too long」而不是这里先拦住。
 const MOOD_NOTE_MAX_LENGTH = 1000;
-
-/** 合并本地与远端消息：按 id 去重，远端覆盖本地（同 id 以远端为准）。 */
-function mergeMessages(remote: Message[], local: Message[]): Message[] {
-  const map = new Map<string, Message>();
-  local.forEach((m) => map.set(m.id, m));
-  remote.forEach((m) => map.set(m.id, m));
-  return Array.from(map.values());
-}
 
 /** 按创建时间升序排列（最旧在顶、最新在底，符合聊天 UI 惯例；本地 getRecent 为 DESC 需反转）。 */
 function sortByCreatedAtAsc(msgs: Message[]): Message[] {
@@ -89,12 +105,17 @@ export default function ReflectScreen() {
   const { t } = useTranslation();
   // 宽屏下气泡按「本栏」宽度算，不按整窗；折叠回窄屏恢复原 80% 口径
   const { contentWidth, isWide } = useResponsiveLayout();
+  const { fontScale } = useWindowDimensions();
+  const stackAccessoryRows = shouldStackAccessoryRow(contentWidth, fontScale);
   const columnWidth = isWide ? (contentWidth - 20) / 2 : contentWidth;
   const bubbleMaxWidth = Math.min(columnWidth * 0.8, 560);
   const navigation = useNavigation<any>();
   const { isLoggedIn } = useAuth();
   const requireAuth = useRequireAuth();
   const [messages, setMessages] = useState<Message[]>([]);
+  // loadInitial 是稳定 callback，读取它触发时的页面快照才能保留刚回读到的 contextMemories。
+  const messagesRef = useRef<Message[]>([]);
+  messagesRef.current = messages;
   // 侧栏只聚合已有消息里的记忆依据与草稿状态，不新增数据源
   const sidecarRefs: Array<{ memory_id: string; excerpt: string; created_at?: string | null }> = [];
   const seenRefs = new Set<string>();
@@ -121,6 +142,8 @@ export default function ReflectScreen() {
   // 消息中心未读数（本地 ai_messages 表，🔔 角标）
   const [unreadCount, setUnreadCount] = useState(0);
   const [refsExpanded, setRefsExpanded] = useState<RefsExpanded>({});
+  // 「本次参考」与「原话依据」是两套独立折叠状态，不能复用同一个 key。
+  const [contextExpanded, setContextExpanded] = useState<RefsExpanded>({});
   // 提示库（KG-26）：面板开关、当前选中的提示与其库版本（版本必须一起上送，后端按它判过期）
   const [promptVisible, setPromptVisible] = useState(false);
   const [activePrompt, setActivePrompt] = useState<ReflectionPrompt | null>(null);
@@ -135,6 +158,15 @@ export default function ReflectScreen() {
 
   // 防止聚焦重入导致重复并发请求
   const loadingRef = useRef(false);
+  // T11/T13：开场轻选项的「已处理」状态。用户回答后开场由 findTodayOpener 自然作废，
+  // 这里只挡「选过选项但还没发消息」——不追问第二次。
+  const [openerResolved, setOpenerResolved] = useState(false);
+  const [freeTalk, setFreeTalk] = useState(false);
+  // 进入时刻：reflect_input_started 的 latency_ms 与 reflect_abandoned 的 dwell_ms 共用。
+  const enteredAtRef = useRef<number>(Date.now());
+  const firstInputTrackedRef = useRef(false);
+  const abandonedTrackedRef = useRef(false);
+  const sentThisFocusRef = useRef(false);
 
   const loadInitial = React.useCallback(async () => {
     if (loadingRef.current) return;
@@ -145,13 +177,14 @@ export default function ReflectScreen() {
     const pulled = await pullChatHistory().catch(() => []);
     // 首屏秒开：本地对话历史（Tier 1 本地拥有，离线可用；pull 刚落库的新消息也在里面）
     const local = await chatRepo.getRecent(50).catch(() => []);
-    // 本地 getRecent 为 created_at DESC，统一升序（最旧在顶、最新在底）
-    let msgs: Message[] = sortByCreatedAtAsc(local.map((h) => ({
+    // 本地 getRecent 为 created_at DESC，统一升序（最旧在顶、最新在底）。
+    // 本地行没有来源列：合并时保留当前页面已回读到的 contextMemories，不能先清空再拉远端。
+    let msgs: Message[] = sortByCreatedAtAsc(mergeChatMessages([], local.map((h) => ({
       id: h.id,
       role: h.role === 'assistant' ? 'ai' : 'user',
       content: h.content_preview,
       created_at: h.created_at,
-    })));
+    })), messagesRef.current));
     setMessages(msgs);
 
     try {
@@ -170,27 +203,19 @@ export default function ReflectScreen() {
         setMoodCheckedIn(!!dashboard.today_mood);
       }
 
-      const remote: Message[] = pulled.map((h) => ({
-        // 用户消息的本地 id 就是 client_message_id：靠它把远端行与本地缓存认成同一条，
-        // 否则刷新后同一句话会显示两遍（服务端 uuid vs 本地 u-...）
-        id: h.client_message_id || h.id,
-        role: h.role,
-        content: h.content,
-        created_at: h.created_at,
-        memoryRefs: h.memory_refs ?? [],
-      }));
+      const remote: Message[] = pulled.map(mapChatHistoryItem);
       // 主动消息同步进本地 ai_messages 表（消息中心数据源；同 id upsert 幂等）
       const proactive = pulled.filter((h) => h.message_type === 'proactive');
       for (const m of proactive) {
         await aiMessagesRepo.upsertFromRemote(m.id, m.content, m.created_at).catch(() => {});
       }
       // 本地与远端按 id 去重合并；远端为真相源（覆盖本地旧内容，写入本地缓存）
-      const merged = mergeMessages(remote, local.map((h) => ({
+      const merged = mergeChatMessages(remote, local.map((h) => ({
         id: h.id,
         role: h.role === 'assistant' ? 'ai' : 'user',
         content: h.content_preview,
         created_at: h.created_at,
-      })));
+      })), messagesRef.current);
       msgs = sortByCreatedAtAsc(merged);
       if (merged.length > 0) {
         await chatRepo.addAll(
@@ -243,7 +268,22 @@ export default function ReflectScreen() {
         }
       }
 
+      // T02 覆盖率埋点：一次聚焦 = 一次 reflect_opened。属性全走白名单现有键
+      //（D1 路线 A）；source/result 由同一次五态判定得出，不额外发请求。
+      // 放在草稿生成之后：draft 态要能如实上报，而不是被误算成 placeholder。
+      const openerState = resolveOpenerState({ messages: msgs });
+      track('reflect_opened', reflectOpenedProperties(openerState));
+      // T11/T12：标记今日开场，且与草稿互斥（同屏最多一条开场）。
+      msgs = reconcileOpenerFlags(msgs, openerState.opener?.id ?? null);
+
       setMessages(msgs);
+      // 每次聚焦是一次新的观察窗口：轻选项与「首次输入耗时」重新计。
+      setOpenerResolved(false);
+      setFreeTalk(false);
+      firstInputTrackedRef.current = false;
+      abandonedTrackedRef.current = false;
+      sentThisFocusRef.current = false;
+      enteredAtRef.current = Date.now();
     } catch (e) {
       console.warn('Failed to load reflect screen:', e);
     } finally {
@@ -266,6 +306,14 @@ export default function ReflectScreen() {
       } else {
         setLoading(false);
       }
+      // T21：离开时若本次窗口从未发送，报一次 abandon（只报一次，且不含内容）。
+      return () => {
+        if (sentThisFocusRef.current || abandonedTrackedRef.current) return;
+        abandonedTrackedRef.current = true;
+        track('reflect_abandoned', reflectAbandonedProperties(
+          Math.max(0, Date.now() - enteredAtRef.current),
+        ));
+      };
     }, [isLoggedIn, loadInitial])
   );
 
@@ -302,10 +350,47 @@ export default function ReflectScreen() {
     );
   };
 
+  /** 首次敲字：从进入屏到第一次输入的耗时（T21 reflect_input_started）。 */
+  const onInputChange = (text: string) => {
+    if (!firstInputTrackedRef.current && text.length > 0) {
+      firstInputTrackedRef.current = true;
+      track('reflect_input_started', reflectInputStartedProperties(
+        Math.max(0, Date.now() - enteredAtRef.current),
+      ));
+    }
+    setInput(text);
+  };
+
+  /**
+   * 语音 B / T60：转写文本填入输入框，**不自动发送**。
+   * 走 onInputChange 而不是直接 setInput——首次输入耗时埋点不能因为换了输入方式就漏掉。
+   */
+  const onVoiceTranscript = (text: string, durationMs: number) => {
+    onInputChange(mergeTranscriptIntoInput(input, text));
+    track('voice_dictation_used', voiceDictationUsedProperties(durationMs));
+  };
+
+  /** 三个轻选项（T11）：都是「一次性邀请」的收尾，不追问第二次。 */
+  const onOpenerChoice = (choice: 'swap' | 'free_talk' | 'stop') => {
+    setOpenerResolved(true);
+    if (choice === 'swap') {
+      setPromptVisible(true);
+      track('reflect_opener_action', reflectOpenerActionProperties('swapped'));
+    } else if (choice === 'free_talk') {
+      setFreeTalk(true);
+      track('reflect_opener_action', reflectOpenerActionProperties('ignored'));
+    } else {
+      // 今天就到这：清空输入、不留负罪感，不弹任何确认。
+      setInput('');
+      track('reflect_opener_action', reflectOpenerActionProperties('ignored'));
+    }
+  };
+
   const sendMessage = () => {
     if (!requireAuth()) return; // 游客拦截 → 跳 AuthScreen
     const text = input.trim();
     if (!text || isStreaming) return;
+    sentThisFocusRef.current = true;
 
     const userMsg: Message = { id: `u-${Date.now()}`, role: 'user', content: text };
     setMessages((prev) => [...prev, userMsg]);
@@ -336,6 +421,16 @@ export default function ReflectScreen() {
     setIsStreaming(true);
     // 行为事件：用户发送对话（仅行为元数据，无内容）
     track('chat_message_sent', { feature: 'chat', action: 'send' });
+    // T21：发送来源 + 开场处置。开场未作废且用户接着写 → opener_answered；否则 free_text。
+    // 判据用发送那一刻的 messages 快照重算，不信状态里的旧布尔。
+    const uiAtSend = buildOpenerUiState({
+      messages, now: new Date(), resolved: openerResolved, freeTalk,
+    });
+    const answeredOpener = canShowOpenerChoice(uiAtSend);
+    track('reflect_sent', reflectSentProperties(answeredOpener ? 'opener_answered' : 'free_text'));
+    if (answeredOpener) {
+      track('reflect_opener_action', reflectOpenerActionProperties('answered'));
+    }
     // 漏斗第二段：本设备第一条书写记录（trackFunnelOnce 内部门闸，只报一次）
     if (messages.length === 0) void trackFunnelOnce('first_record_created');
 
@@ -346,10 +441,20 @@ export default function ReflectScreen() {
           prev.map((m) => (m.id === aiMsgId ? { ...m, content: m.content + token } : m))
         );
       },
-      () => {
+      (done) => {
         setIsStreaming(false);
         // 在线流已把这条用户消息落库：outbox 标 sent，避免下次聚焦重复补投
         chatOutboxRepo.markSent([userMsg.id]).catch(() => {});
+        const assistantMessageId = done?.assistant_message_id ?? null;
+        if (!assistantMessageId) return;
+        void readAssistantContext(assistantMessageId, () => getChatHistory(20))
+          .then((contextMemories) => {
+            if (contextMemories === undefined) return;
+            setMessages((prev) => applyAssistantContext(
+              prev, aiMsgId, assistantMessageId, contextMemories,
+            ));
+          })
+          .catch(() => {});
       },
       (error, code) => {
         // 服务端永久拒绝的两类错误：留在 outbox 只会每次聚焦再撞一次同样的墙
@@ -523,6 +628,12 @@ export default function ReflectScreen() {
     }
   };
 
+  const openMemoryForManagement = (memoryId: string) => {
+    if (!requireAuth()) return;
+    // 复用已注册的 Memories 栈页；initialMemoryId 只用于回读并打开详情，不新增路由。
+    navigation.navigate('Memories', { initialMemoryId: memoryId });
+  };
+
   const onSaveDraft = async (msg: Message) => {
     if (!requireAuth()) return; // 游客拦截 → 跳 AuthScreen
     if (savingId) return; // 单条进行中：忽略连点，避免同一草稿重复入库
@@ -541,6 +652,16 @@ export default function ReflectScreen() {
       setSavingId(null);
     }
   };
+
+  // 开场呈现是派生状态：messages 一变（用户发言、危机 fallback 回复）就自然重算作废。
+  const openerUi = buildOpenerUiState({
+    messages, now: new Date(), resolved: openerResolved, freeTalk,
+  });
+  const inputPlaceholder = resolvePlaceholder(
+    freeTalk,
+    t('reflect.placeholder'),
+    t('reflect.openerFreeTalkPlaceholder'),
+  );
 
   if (loading) {
     return (
@@ -593,7 +714,12 @@ export default function ReflectScreen() {
 
       {/* 情绪签到提醒条 */}
       {!moodCheckedIn && !showMoodPanel && (
-        <TouchableOpacity style={styles.moodReminder} onPress={() => setShowMoodPanel(true)}>
+        <TouchableOpacity
+          style={[styles.moodReminder, stackAccessoryRows && styles.moodReminderStacked]}
+          onPress={() => setShowMoodPanel(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('reflect.moodReminder')}
+        >
           <Text style={styles.moodReminderIcon}>💭</Text>
           <Text style={styles.moodReminderText}>{t('reflect.moodReminder')}</Text>
           <Text style={styles.moodReminderTime}>{t('reflect.moodReminderTime')}</Text>
@@ -622,9 +748,20 @@ export default function ReflectScreen() {
                 style={styles.moodQuickBtn}
                 onPress={() => quickMoodCheckin(emoji)}
                 disabled={moodCheckingIn}
-                accessibilityState={{ disabled: moodCheckingIn, busy: moodCheckingIn }}
+                accessibilityRole="button"
+                accessibilityLabel={t(`reflect.moodOption.${MOOD_OPTION_KEYS[emoji]}`)}
+                accessibilityState={{
+                  ...actionAccessibilityState(moodCheckingIn),
+                }}
               >
-                <Text style={styles.moodQuickEmoji}>{emoji}</Text>
+                <Text
+                  style={styles.moodQuickEmoji}
+                  maxFontSizeMultiplier={CONTROL_FONT_SCALE_CAP}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                >
+                  {emoji}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -643,16 +780,20 @@ export default function ReflectScreen() {
         {messages.map((msg) => (
           <View key={msg.id} style={[styles.msgRow, msg.role === 'user' && styles.msgRowUser]}>
             {msg.role === 'ai' && <Text style={styles.avatar}>✨</Text>}
-            <View style={[styles.bubble, { maxWidth: bubbleMaxWidth }, msg.role === 'user' ? styles.bubbleUser : styles.bubbleAi, msg.isDraft && styles.bubbleDraft]}>
+            <View style={[styles.bubble, { maxWidth: bubbleMaxWidth }, msg.role === 'user' ? styles.bubbleUser : styles.bubbleAi, msg.isDraft && styles.bubbleDraft, msg.isOpener && styles.bubbleOpener]}>
+              {!!msg.isOpener && (
+                <Text style={styles.openerBadge}>{t('reflect.openerBadge')}</Text>
+              )}
               <Text style={[styles.bubbleText, msg.role === 'user' && styles.bubbleTextUser]}>
                 {msg.content}
               </Text>
               {msg.role === 'ai' && <Text style={styles.aiTag}>{t('reflect.aiTag')}</Text>}
               {!!msg.memoryRefs?.length && (
                 <TouchableOpacity
-                  onPress={() =>
-                    setRefsExpanded((prev) => ({ ...prev, [msg.id]: !prev[msg.id] }))
-                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={t('reflect.memoryRefs', { n: msg.memoryRefs.length, arrow: '' })}
+                  accessibilityState={{ expanded: !!refsExpanded[msg.id] }}
+                  onPress={() => setRefsExpanded((prev) => toggleExpanded(prev, msg.id))}
                 >
                   <Text style={styles.memoryRefsToggle}>
                     {t('reflect.memoryRefs', {
@@ -670,13 +811,69 @@ export default function ReflectScreen() {
                     : ''}
                 </Text>
               ))}
+              {!!msg.contextMemories?.length && (
+                <TouchableOpacity
+                  testID={`context-memories-toggle-${msg.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('reflect.contextMemories', {
+                    n: msg.contextMemories.length,
+                    arrow: '',
+                  })}
+                  accessibilityState={{ expanded: !!contextExpanded[msg.id] }}
+                  onPress={() => setContextExpanded((prev) => toggleExpanded(prev, msg.id))}
+                >
+                  <Text style={styles.contextMemoriesToggle}>
+                    {t('reflect.contextMemories', {
+                      n: msg.contextMemories.length,
+                      arrow: contextExpanded[msg.id] ? '▲' : '▾',
+                    })}
+                  </Text>
+                </TouchableOpacity>
+              )}
+              {!!msg.contextMemories?.length && contextExpanded[msg.id] && (
+                <View style={styles.contextMemoryList}>
+                  <Text style={styles.contextMemoryHint}>{t('reflect.contextMemoriesHint')}</Text>
+                  {msg.contextMemories.map((ref) => (
+                    <View
+                      key={ref.memory_id}
+                      style={[styles.contextMemoryRow, stackAccessoryRows && styles.contextMemoryRowStacked]}
+                    >
+                      <Text style={styles.contextMemoryText}>
+                        {ref.excerpt}
+                        {ref.created_at
+                          ? ` · ${new Date(ref.created_at).toLocaleDateString()}`
+                          : ''}
+                      </Text>
+                      <TouchableOpacity
+                        testID={`manage-context-memory-${ref.memory_id}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('reflect.manageMemory')}
+                        onPress={() => openMemoryForManagement(ref.memory_id)}
+                      >
+                        <Text
+                          style={styles.contextMemoryManage}
+                          maxFontSizeMultiplier={CONTROL_FONT_SCALE_CAP}
+                        >
+                          {t('reflect.manageMemory')}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              )}
               {msg.isDraft && !msg.draftSaved && (
                 <TouchableOpacity
                   style={[styles.saveDraftBtn, savingId === msg.id && styles.saveDraftBtnPending]}
                   disabled={savingId === msg.id}
                   onPress={() => onSaveDraft(msg)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('reflect.saveDraft')}
+                  accessibilityState={actionAccessibilityState(savingId === msg.id)}
                 >
-                  <Text style={styles.saveDraftText}>
+                  <Text
+                    style={styles.saveDraftText}
+                    maxFontSizeMultiplier={CONTROL_FONT_SCALE_CAP}
+                  >
                     {savingId === msg.id ? t('common.saving') : t('reflect.saveDraft')}
                   </Text>
                 </TouchableOpacity>
@@ -724,12 +921,18 @@ export default function ReflectScreen() {
             track('prompt_library_open', { feature: 'prompt_library', action: 'open' });
           }}
           accessibilityRole="button"
+          accessibilityLabel={t('reflect.promptEntry')}
         >
-          <Text style={styles.promptEntryText}>💡 {t('reflect.promptEntry')}</Text>
+          <Text
+            style={styles.promptEntryText}
+            maxFontSizeMultiplier={CONTROL_FONT_SCALE_CAP}
+          >
+            💡 {t('reflect.promptEntry')}
+          </Text>
         </TouchableOpacity>
         {!!activePrompt && (
           <View style={styles.promptActiveRow}>
-            <Text style={styles.promptActiveText} numberOfLines={1}>
+            <Text style={styles.promptActiveText}>
               {activePrompt.title}
             </Text>
             <TouchableOpacity
@@ -740,30 +943,88 @@ export default function ReflectScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
             >
-              <Text style={styles.promptClearText}>✕</Text>
+              <Text
+                style={styles.promptClearText}
+                maxFontSizeMultiplier={CONTROL_FONT_SCALE_CAP}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                ✕
+              </Text>
             </TouchableOpacity>
           </View>
         )}
       </View>
+
+      {/* T11 开场轻选项：只在开场仍挂着、用户未处理时显示；不追问第二次 */}
+      {canShowOpenerChoice(openerUi) && (
+        <View style={styles.openerChoices} accessibilityRole="group">
+          <TouchableOpacity
+            style={styles.openerChoiceBtn}
+            onPress={() => onOpenerChoice('swap')}
+            accessibilityRole="button"
+            accessibilityLabel={t('reflect.openerSwap')}
+          >
+            <Text style={styles.openerChoiceText} maxFontSizeMultiplier={CONTROL_FONT_SCALE_CAP}>
+              {t('reflect.openerSwap')}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.openerChoiceBtn}
+            onPress={() => onOpenerChoice('free_talk')}
+            accessibilityRole="button"
+            accessibilityLabel={t('reflect.openerFreeTalk')}
+          >
+            <Text style={styles.openerChoiceText} maxFontSizeMultiplier={CONTROL_FONT_SCALE_CAP}>
+              {t('reflect.openerFreeTalk')}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.openerChoiceBtn}
+            onPress={() => onOpenerChoice('stop')}
+            accessibilityRole="button"
+            accessibilityLabel={t('reflect.openerStop')}
+          >
+            <Text style={styles.openerChoiceText} maxFontSizeMultiplier={CONTROL_FONT_SCALE_CAP}>
+              {t('reflect.openerStop')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* T40 语音 A：只提示系统键盘麦克风可用，不加按钮、不申请权限 */}
+      <Text style={styles.dictationHint}>{t('reflect.dictationHint')}</Text>
 
       {/* Input */}
       <View style={styles.inputBar}>
         <TextInput
           style={styles.input}
           value={input}
-          onChangeText={setInput}
-          placeholder={t('reflect.placeholder')}
+          onChangeText={onInputChange}
+          placeholder={inputPlaceholder}
           // placeholder 用 textTertiary（#71717A）：textMuted（#4A4A5A）在深色输入框上对比度不足
           placeholderTextColor={Colors.textTertiary}
           multiline
           onSubmitEditing={sendMessage}
+          accessibilityLabel={inputPlaceholder}
         />
+        <VoiceInputButton onTranscript={onVoiceTranscript} disabled={isStreaming} />
         <TouchableOpacity
           style={[styles.sendBtn, isStreaming && styles.sendBtnDisabled]}
           onPress={sendMessage}
           disabled={isStreaming}
+          accessibilityRole="button"
+          accessibilityLabel={t('reflect.send')}
+          accessibilityState={actionAccessibilityState(isStreaming)}
         >
-          <Text style={styles.sendBtnText}>→</Text>
+          <Text
+            style={styles.sendBtnText}
+            maxFontSizeMultiplier={CONTROL_FONT_SCALE_CAP}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            →
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -774,8 +1035,13 @@ export default function ReflectScreen() {
           disabled={promptSaving}
           onPress={() => void onSaveFromPrompt()}
           accessibilityRole="button"
+          accessibilityLabel={promptSaving ? t('common.saving') : t('reflect.promptSave')}
+          accessibilityState={actionAccessibilityState(promptSaving)}
         >
-          <Text style={styles.promptSaveText}>
+          <Text
+            style={styles.promptSaveText}
+            maxFontSizeMultiplier={CONTROL_FONT_SCALE_CAP}
+          >
             {promptSaving ? t('common.saving') : t('reflect.promptSave')}
           </Text>
         </TouchableOpacity>
@@ -831,7 +1097,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(99,102,241,0.08)', borderBottomWidth: 1, borderBottomColor: 'rgba(99,102,241,0.12)',
   },
   moodReminderIcon: { fontSize: 14 },
-  moodReminderText: { fontSize: FontSize.lg, color: Colors.textSecondary, flex: 1 },
+  moodReminderStacked: { flexWrap: 'wrap', rowGap: Spacing.xs },
+  moodReminderText: { fontSize: FontSize.lg, color: Colors.textSecondary, flex: 1, minWidth: 0 },
   moodReminderTime: { fontSize: FontSize.sm, color: Colors.textTertiary },
   moodPanel: {
     padding: 10, paddingHorizontal: 16,
@@ -845,8 +1112,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8,
     fontSize: FontSize.title, color: Colors.textPrimary, lineHeight: LineHeight.body,
   },
-  moodPanelRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  moodQuickBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
+  moodPanelRow: {
+    flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  moodQuickBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
   moodQuickEmoji: { fontSize: 24 },
   messages: { flex: 1, padding: Spacing.lg },
   // 双栏：同一 ScrollView 内左右并排，折叠时 State 与滚动位置不丢
@@ -883,9 +1153,43 @@ const styles = StyleSheet.create({
   bubbleDraft: {
     backgroundColor: 'rgba(255,215,0,0.08)', borderWidth: 1, borderColor: 'rgba(255,215,0,0.15)',
   },
+  // 开场气泡复用 draft 的暖色系（不新造设计语言），左侧加一道金边做「今日开场」标识。
+  bubbleOpener: {
+    borderLeftWidth: 2, borderLeftColor: Colors.gold400,
+  },
+  openerBadge: {
+    fontSize: FontSize.xs, color: Colors.gold400, marginBottom: 4,
+    letterSpacing: 0.5,
+  },
   bubbleText: { fontSize: FontSize.title, color: Colors.textPrimary, lineHeight: LineHeight.body },
   bubbleTextUser: { color: Colors.textPrimary },
   memoryRefsToggle: { fontSize: FontSize.sm, color: Colors.gold400, opacity: 0.8, marginTop: 6 },
+  contextMemoriesToggle: {
+    fontSize: FontSize.sm, color: Colors.textSecondary, marginTop: 6,
+    textDecorationLine: 'underline',
+  },
+  contextMemoryList: {
+    marginTop: Spacing.xs, paddingLeft: Spacing.sm,
+    borderLeftWidth: 2, borderLeftColor: Colors.borderLight,
+  },
+  contextMemoryHint: {
+    fontSize: FontSize.xs, color: Colors.textTertiary,
+    lineHeight: LineHeight.caption, marginBottom: Spacing.xs,
+  },
+  contextMemoryRow: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm,
+    marginBottom: Spacing.xs,
+  },
+  contextMemoryRowStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  contextMemoryText: {
+    flex: 1, fontSize: FontSize.sm, color: Colors.textSecondary,
+    lineHeight: LineHeight.small,
+  },
+  contextMemoryManage: {
+    fontSize: FontSize.sm, color: Colors.gold400, fontWeight: '600',
+    minHeight: 44, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm,
+    textAlignVertical: 'center',
+  },
   memoryRefItem: {
     fontSize: FontSize.sm, color: Colors.textTertiary, fontStyle: 'italic',
     lineHeight: 18, marginTop: 4, paddingLeft: 8,
@@ -893,13 +1197,31 @@ const styles = StyleSheet.create({
   },
   aiTag: { fontSize: FontSize.xs, color: Colors.textTertiary, marginTop: 6, paddingTop: 4 },
   saveDraftBtn: {
-    marginTop: 8, alignSelf: 'flex-start',
+    marginTop: 8, alignSelf: 'flex-start', minHeight: 44,
+    justifyContent: 'center',
     backgroundColor: 'rgba(255,215,0,0.15)', borderWidth: 1, borderColor: Colors.gold400,
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: BorderRadius.pill,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: BorderRadius.pill,
   },
   saveDraftText: { fontSize: FontSize.sm, color: Colors.gold400, fontWeight: '600' },
   saveDraftBtnPending: { opacity: 0.5 },
   draftSavedTag: { fontSize: FontSize.sm, color: Colors.success, marginTop: 8 },
+  openerChoices: {
+    flexDirection: 'row', flexWrap: 'wrap', gap: 8,
+    paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm,
+    backgroundColor: 'rgba(13,13,18,0.95)',
+  },
+  openerChoiceBtn: {
+    minHeight: 36, justifyContent: 'center',
+    paddingHorizontal: 12, paddingVertical: 6,
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1, borderColor: Colors.borderGoldStrong,
+    backgroundColor: 'rgba(255,215,0,0.06)',
+  },
+  openerChoiceText: { fontSize: FontSize.sm, color: Colors.gold400 },
+  dictationHint: {
+    fontSize: FontSize.xs, color: Colors.textTertiary,
+    paddingHorizontal: Spacing.lg, paddingTop: 6,
+  },
   inputBar: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 8,
     padding: Spacing.md, paddingHorizontal: Spacing.lg,
@@ -912,7 +1234,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.title, color: Colors.textPrimary,
   },
   sendBtn: {
-    width: 40, height: 40, borderRadius: 20,
+    width: 44, height: 44, borderRadius: 22, flexShrink: 0,
     backgroundColor: Colors.accent500, justifyContent: 'center', alignItems: 'center',
   },
   sendBtnDisabled: { opacity: 0.5 },
@@ -924,8 +1246,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(13,13,18,0.95)',
   },
   promptEntry: {
+    minHeight: 44, justifyContent: 'center',
     borderRadius: BorderRadius.pill, borderWidth: 1, borderColor: Colors.borderLight,
-    paddingHorizontal: 12, paddingVertical: 6,
+    paddingHorizontal: 12, paddingVertical: 8,
   },
   promptEntryText: { fontSize: FontSize.xl, color: Colors.textSecondary },
   promptActiveRow: {
@@ -937,9 +1260,9 @@ const styles = StyleSheet.create({
   promptActiveText: { flex: 1, fontSize: FontSize.md, color: Colors.gold400 },
   promptClearText: { fontSize: FontSize.xl, color: Colors.textTertiary, paddingHorizontal: 2 },
   promptSaveBtn: {
-    marginHorizontal: Spacing.lg, marginBottom: Spacing.md,
+    marginHorizontal: Spacing.lg, marginBottom: Spacing.md, minHeight: 44,
     backgroundColor: Colors.gold400, borderRadius: BorderRadius.lg,
-    paddingVertical: 12, alignItems: 'center',
+    paddingVertical: 12, alignItems: 'center', justifyContent: 'center',
   },
   promptSaveBtnPending: { opacity: 0.6 },
   promptSaveText: { fontSize: FontSize.title, fontWeight: '700', color: Colors.bgPrimary },

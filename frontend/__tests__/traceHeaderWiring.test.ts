@@ -82,6 +82,16 @@ function lastFetchHeaders(fetchMock: jest.Mock): Record<string, string> {
 }
 
 describe('G-D1：request() 发出去的 headers 真带合规 trace', () => {
+  it('每个请求都带枚举内的 X-Client-Platform（同接口按端统计的前提）', async () => {
+    const fetchMock = jest.fn(async () => fakeResponse({}));
+    (globalThis as Record<string, unknown>).fetch = fetchMock;
+
+    await postAnalyticsBatch([]);
+    expect(['ios', 'android', 'web']).toContain(
+      lastFetchHeaders(fetchMock)['X-Client-Platform']
+    );
+  });
+
   it('两次调用各带一个合规且互不相同的 X-Trace-Id', async () => {
     const fetchMock = jest.fn(async () => fakeResponse({ echo: 'T-SERVER-ADOPT-1' }));
     (globalThis as Record<string, unknown>).fetch = fetchMock;

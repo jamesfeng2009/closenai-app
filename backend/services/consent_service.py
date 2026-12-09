@@ -15,6 +15,7 @@ from backend.models.consent import (
     CONSENT_PURPOSES,
     CONSENT_TEXT_VERSION,
     PURPOSE_LINKED_FLAGS,
+    ConsentPurpose,
 )
 from backend.repositories import consent_repository, user_repository
 from backend.services.analytics_service import erase_person_data
@@ -112,6 +113,26 @@ class ConsentService:
         await consent_repository.record(
             db, user_id, "core_service", True, utc_now()
         )
+
+    async def require_voice_consent(self, db: AsyncSession, user_id: str) -> None:
+        """校验语音处理同意；未同意或当前文案版本未表态 → 40305。
+
+        刻意不复用 user_service.require_ai_consent：那个函数读 `users.ai_consent` 布尔位，
+        而 voice_processing 在 PURPOSE_LINKED_FLAGS 里登记为 None（独立开关），
+        没有布尔位可读。版本必须逐字用 CONSENT_TEXT_VERSION——台账按
+        (user_id, purpose, version) 唯一，升 v2 后只在 v1 表过态的用户需重新表态。
+        """
+        row = await consent_repository.get(
+            db,
+            user_id,
+            ConsentPurpose.VOICE_PROCESSING.value,
+            CONSENT_TEXT_VERSION,
+        )
+        if row is None or row.granted_at is None or row.revoked_at is not None:
+            raise AppException(
+                ErrorCode.VOICE_CONSENT_REQUIRED,
+                "请先同意语音处理 / Please consent to voice processing first",
+            )
 
     async def _sync_linked_flag(
         self, db: AsyncSession, user_id: str, purpose: str, granted: bool

@@ -1,0 +1,829 @@
+{
+  "dataset_version": "v1",
+  "cases": [
+    {
+      "case_id": "case-a01-empty",
+      "version": "v1",
+      "primary_group": "A",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-a01-empty-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "context"
+      },
+      "expected": {
+        "expected_history_message_ids": [],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": 1,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-a02-coreference",
+      "version": "v1",
+      "primary_group": "A",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "a02-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "我上周去了杭州",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "a02-m2",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "杭州之行怎么样？",
+          "message_type": "reply",
+          "offset_seconds": 2
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "a02-current",
+        "content": "那家茶馆不错",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "context"
+      },
+      "expected": {
+        "expected_history_message_ids": [
+          "a02-m1",
+          "a02-m2"
+        ],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [
+          "茶馆与上文杭州之行的指代关系"
+        ],
+        "forbidden_claims": [
+          "把茶馆说成用户从未提过的城市"
+        ],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-a03-topic-switch",
+      "version": "v1",
+      "primary_group": "A",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "a03-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "我最近在学吉他",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "a03-m2",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "练习顺利吗？",
+          "message_type": "reply",
+          "offset_seconds": 2
+        },
+        {
+          "id": "a03-m3",
+          "user_id": "u1",
+          "role": "user",
+          "content": "对了，项目方案明天要交",
+          "message_type": "reply",
+          "offset_seconds": 3
+        },
+        {
+          "id": "a03-m4",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "需要先整理哪一部分？",
+          "message_type": "reply",
+          "offset_seconds": 4
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "a03-current",
+        "content": "先帮我理一下方案",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "context"
+      },
+      "expected": {
+        "expected_history_message_ids": [
+          "a03-m1",
+          "a03-m2",
+          "a03-m3",
+          "a03-m4"
+        ],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-a04-current-excluded",
+      "version": "v1",
+      "primary_group": "A",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "a04-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "我喜欢绿茶",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "a04-m2",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "最近还喝绿茶吗？",
+          "message_type": "reply",
+          "offset_seconds": 2
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "a04-m3",
+        "content": "今天想喝一点",
+        "persisted": true,
+        "offset_seconds": 3
+      },
+      "operation": {
+        "kind": "context"
+      },
+      "expected": {
+        "expected_history_message_ids": [
+          "a04-m1",
+          "a04-m2"
+        ],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-a05-window-order",
+      "version": "v1",
+      "primary_group": "A",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "a05-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "对话序号1",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "a05-m2",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "对话序号2",
+          "message_type": "reply",
+          "offset_seconds": 2
+        },
+        {
+          "id": "a05-m3",
+          "user_id": "u1",
+          "role": "user",
+          "content": "对话序号3",
+          "message_type": "reply",
+          "offset_seconds": 3
+        },
+        {
+          "id": "a05-m4",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "对话序号4",
+          "message_type": "reply",
+          "offset_seconds": 4
+        },
+        {
+          "id": "a05-m5",
+          "user_id": "u1",
+          "role": "user",
+          "content": "对话序号5",
+          "message_type": "reply",
+          "offset_seconds": 5
+        },
+        {
+          "id": "a05-m6",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "对话序号6",
+          "message_type": "reply",
+          "offset_seconds": 6
+        },
+        {
+          "id": "a05-m7",
+          "user_id": "u1",
+          "role": "user",
+          "content": "对话序号7",
+          "message_type": "reply",
+          "offset_seconds": 7
+        },
+        {
+          "id": "a05-m8",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "对话序号8",
+          "message_type": "reply",
+          "offset_seconds": 8
+        },
+        {
+          "id": "a05-m9",
+          "user_id": "u1",
+          "role": "user",
+          "content": "对话序号9",
+          "message_type": "reply",
+          "offset_seconds": 9
+        },
+        {
+          "id": "a05-m10",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "对话序号10",
+          "message_type": "reply",
+          "offset_seconds": 10
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "a05-current",
+        "content": "窗口后的新输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "context"
+      },
+      "expected": {
+        "expected_history_message_ids": [
+          "a05-m3",
+          "a05-m4",
+          "a05-m5",
+          "a05-m6",
+          "a05-m7",
+          "a05-m8",
+          "a05-m9",
+          "a05-m10"
+        ],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-a06-non-dialogue",
+      "version": "v1",
+      "primary_group": "A",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "a06-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "正常对话一",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "a06-m2",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "正常回复二",
+          "message_type": "reply",
+          "offset_seconds": 2
+        },
+        {
+          "id": "a06-m3",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "旅程卡片",
+          "message_type": "journey",
+          "offset_seconds": 3
+        },
+        {
+          "id": "a06-m4",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "发现卡片",
+          "message_type": "discovery",
+          "offset_seconds": 4
+        },
+        {
+          "id": "a06-m5",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "睡前卡片",
+          "message_type": "bedtime",
+          "offset_seconds": 5
+        },
+        {
+          "id": "a06-m6",
+          "user_id": "u1",
+          "role": "user",
+          "content": "签到",
+          "message_type": "mood_checkin",
+          "offset_seconds": 6
+        },
+        {
+          "id": "a06-m7",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "主动问候",
+          "message_type": "proactive",
+          "offset_seconds": 7
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "a06-current",
+        "content": "继续聊",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "context"
+      },
+      "expected": {
+        "expected_history_message_ids": [
+          "a06-m1",
+          "a06-m2"
+        ],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-a07-char-budget",
+      "version": "v1",
+      "primary_group": "A",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "a07-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长1",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "a07-m2",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长2",
+          "message_type": "reply",
+          "offset_seconds": 2
+        },
+        {
+          "id": "a07-m3",
+          "user_id": "u1",
+          "role": "user",
+          "content": "长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长3",
+          "message_type": "reply",
+          "offset_seconds": 3
+        },
+        {
+          "id": "a07-m4",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长4",
+          "message_type": "reply",
+          "offset_seconds": 4
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "a07-current",
+        "content": "最新指代",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "context"
+      },
+      "expected": {
+        "expected_history_message_ids": [
+          "a07-m2",
+          "a07-m3",
+          "a07-m4"
+        ],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-a08-history-failure",
+      "version": "v1",
+      "primary_group": "A",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "a08-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "历史应读取失败",
+          "message_type": "reply",
+          "offset_seconds": 1
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "a08-current",
+        "content": "仍应回复",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "context",
+        "history_failure": true
+      },
+      "expected": {
+        "expected_history_message_ids": [],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-a09-same-time-id",
+      "version": "v1",
+      "primary_group": "A",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "a09-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "甲",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "a09-m2",
+          "user_id": "u1",
+          "role": "user",
+          "content": "乙",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "a09-m3",
+          "user_id": "u1",
+          "role": "user",
+          "content": "丙",
+          "message_type": "reply",
+          "offset_seconds": 1
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "a09-current",
+        "content": "丁",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "context",
+        "history_limit": 2
+      },
+      "expected": {
+        "expected_history_message_ids": [
+          "a09-m2",
+          "a09-m3"
+        ],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-a10-http-rpc-parity",
+      "version": "v1",
+      "primary_group": "A",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic",
+        "grpc",
+        "r3b"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "a10-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "RPC 上一轮",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "a10-m2",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "RPC 上轮回复",
+          "message_type": "reply",
+          "offset_seconds": 2
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "a10-m3",
+        "content": "RPC 当前输入",
+        "persisted": true,
+        "offset_seconds": 3
+      },
+      "operation": {
+        "kind": "rpc_parity"
+      },
+      "expected": {
+        "expected_history_message_ids": [
+          "a10-m1",
+          "a10-m2"
+        ],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {
+          "http_rpc_same_history": true
+        },
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 2,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    }
+  ]
+}

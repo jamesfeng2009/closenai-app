@@ -99,9 +99,21 @@ var routeTable = []routeSpec{
 	{method: "GET", path: "/api/v1/memories", domain: cutoverMemories,
 		gated:   func(s *Server) bool { return s.batch6 != nil },
 		handler: func(s *Server) http.HandlerFunc { return s.handleMemoriesList }},
+	{method: "GET", path: "/api/v1/memories/changes", domain: cutoverMemories,
+		gated:   func(s *Server) bool { return s.batch6 != nil },
+		handler: func(s *Server) http.HandlerFunc { return s.handleMemoryChanges }},
 	{method: "GET", path: "/api/v1/memories/{memory_id}", domain: cutoverMemories,
 		gated:   func(s *Server) bool { return s.batch6 != nil },
 		handler: func(s *Server) http.HandlerFunc { return s.handleMemoryDetail }},
+	{method: "PATCH", path: "/api/v1/memories/{memory_id}/usage", domain: cutoverMemories,
+		gated:   func(s *Server) bool { return s.batch6 != nil },
+		handler: func(s *Server) http.HandlerFunc { return s.handleMemoryUsage }},
+	{method: "PATCH", path: "/api/v1/memories/{memory_id}/archive", domain: cutoverMemories,
+		gated:   func(s *Server) bool { return s.batch6 != nil },
+		handler: func(s *Server) http.HandlerFunc { return s.handleMemoryArchive }},
+	{method: "PATCH", path: "/api/v1/memories/{memory_id}/validity", domain: cutoverMemories,
+		gated:   func(s *Server) bool { return s.batch6 != nil },
+		handler: func(s *Server) http.HandlerFunc { return s.handleMemoryValidity }},
 	// T3-01／T3-02：服务间内部面（ADR-002）。**domain 一律留空**——它不参与切流，
 	// 因为客户端契约里没有这几条 path（Ingress 也没有任何规则覆盖 /internal/v3，
 	// 见 v3.go 头注释）。开关是「密钥 + 依赖」两格同时成立，不是灰度百分比：

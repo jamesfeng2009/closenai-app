@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     # CORS
-    cors_origins: List[str] = ["http://localhost:8081", "http://localhost:19006"]
+    cors_origins: List[str] = ["http://localhost:8081", "http://localhost:19006", "https://closenai.app"]
 
     # 数据库
     database_url: str = "sqlite+aiosqlite:///./closenai.db"
@@ -214,6 +214,22 @@ class Settings(BaseSettings):
     # 40402（不暴露这个功能存在），GET /growth/dashboard 的 features.mood_analysis_depths
     # 为 false，前端不渲染三档选择器。回滚＝删掉 ConfigMap 里这一行，不删数据。
     mood_analysis_depths_enabled: bool = False
+
+    # 语音 B / B04：独立第四池，按时长（秒）计，不吃对话轮数/统一池/情绪池。
+    # 数值按体验拍的（free 180s ≈ 0.04 元成本），上线两周看实际用量再调。
+    free_daily_voice_seconds: int = 180
+    pro_daily_voice_seconds: int = 900
+    pro_plus_daily_voice_seconds: int = 1800
+    voice_transcribe_per_minute: int = 6  # 防单账号瞬时刷量（配额是日总量，挡不住 1 分钟 100 次）
+    voice_max_audio_bytes: int = 5 * 1024 * 1024  # Base64 后约 6.7MB，低于 ASR 10MB 上限
+    voice_min_duration_ms: int = 800
+    voice_max_duration_ms: int = 90_000
+    # ASR 独立配置：模态不同于 chat/embedding，不塞进 ai/llm.py 的 MODEL_CONSTRAINTS。
+    # 稳定别名，不写死日期快照（qwen3-asr-flash-2025-09-08 之类会下线）。
+    asr_model: str = "qwen3-asr-flash"
+    asr_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    asr_api_key: str = ""  # 留空回退 dashscope_api_key（同一厂商）
+    asr_timeout_seconds: float = 30.0
 
     # 定时任务
     cron_secret: str = ""

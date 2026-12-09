@@ -1,0 +1,61 @@
+# Q5 · durable memory-extraction worker.
+#
+# Code manifest only: replicas=0 and the process switch default-off mean this is
+# NOT enabled by applying the manifest. Enable deliberately after migration and
+# provider-budget approval with:
+#   kubectl -n closenai set env deploy/memory-extraction-worker \
+#     CLOSEN_MEMORY_EXTRACTION_WORKER=1
+#   kubectl -n closenai scale deploy/memory-extraction-worker --replicas=1
+#
+# The worker polls memory_extraction_jobs using bounded leases; it has no inbound
+# HTTP surface. It performs legacy memory extraction only and does not admit V3
+# FactCandidate rows. Keep it separate from py-api so rolling API restarts do not
+# interrupt in-flight LLM extraction.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: memory-extraction-worker
+  namespace: closenai
+  labels:
+    app: memory-extraction-worker
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: memory-extraction-worker
+  template:
+    metadata:
+      labels:
+        app: memory-extraction-worker
+    spec:
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: memory-extraction-worker
+          image: ghcr.io/jamesfeng2009/closenai-api:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "backend.services.memory_extraction_worker"]
+          env:
+            - name: CLOSEN_MEMORY_EXTRACTION_WORKER
+              value: "0"
+            - name: CLOSEN_MEMORY_EXTRACTION_POLL_SECONDS
+              value: "2"
+            - name: CLOSEN_MEMORY_EXTRACTION_LEASE_SECONDS
+              value: "180"
+            - name: CLOSEN_MEMORY_EXTRACTION_BATCH_SIZE
+              value: "10"
+            - name: CLOSEN_MEMORY_EXTRACTION_BACKOFF_SECONDS
+              value: "30"
+            - name: CLOSEN_MEMORY_EXTRACTION_MAX_BACKOFF_SECONDS
+              value: "900"
+          envFrom:
+            - configMapRef:
+                name: closenai-config
+            - secretRef:
+                name: closenai-runtime
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

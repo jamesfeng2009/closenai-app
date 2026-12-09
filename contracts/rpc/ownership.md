@@ -40,6 +40,8 @@
 影响在线的 `Embed`/`StreamChat`」，就把它**挪去判据 3 的异步面**（`ai.*.tasks` 一条批量命令），
 而不是给 gRPC 加超时特例。这条改判要带前后实测计数。
 
+**Q1/Q2 在线上下文归属（2026-12-07）**：`StreamChat` 请求**不增加 history 字段**。HTTP 在生成前保存本轮用户行并把确切 `user_message_id` 传给共享组装函数；RPC 由 Python 从 `chat_messages` 读取最近最多 8 条、共 6000 字符的有效 user/assistant `reply` 消息。无客户端消息 ID 时，只有最近一条 reply 消息就是与当前输入同文的 user 行才排除它；最近行是 assistant 或其他内容时不得向更早的同文历史猜测。历史/记忆读取失败均降级且不阻断当前回复；每轮只检索一次，实际注入 ID 由 HTTP/RPC 共用上下文对象落 `context_memory_ids`，与正文引用 `memory_ids` 分开。Go chat 切流若未保留这些语义，属于 Q9 的切流阻塞，不得静默丢失。
+
 **面①的归属纪律**：Python 的 gRPC handler 只做 `decode → 调 backend/ai/* → encode → return`，
 **业务分支零内嵌**（R3）。留痕照旧每次调用一行 `ai_generation_runs`
 （O4 已交付，`backend/core/generation_run.py`），provider/model/purpose/tokens/latency/status 不因换协议而丢。

@@ -66,7 +66,9 @@ describe('ReflectScreen 聚焦同步', () => {
   });
 
   it('远端用户消息按 client_message_id 认成本地同一条（刷新不出现两份）', () => {
-    expect(load).toContain('id: h.client_message_id || h.id');
+    expect(load).toContain('pulled.map(mapChatHistoryItem)');
+    // Q8b 把映射抽成可纯测函数；原有去重守卫随实现迁移，行为另见 q8MemoryContext.test.ts。
+    expect(read('src/services/chatHistory.ts')).toContain('id: h.client_message_id || h.id');
   });
 });
 

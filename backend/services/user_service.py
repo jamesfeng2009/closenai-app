@@ -51,12 +51,14 @@ from backend.models.journey import (
     UserEntitlement,
 )
 from backend.models.memory import Memory
+from backend.models.memory_audit import MemoryAuditEvent, MemoryExtractionJob
 from backend.models.mood import MoodCheckin
 from backend.models.personality import PersonalityAssessment, PersonalityProfile
 from backend.models.schemas import MilestoneItem, UserProfileResponse, UserSettingsUpdate
 from backend.models.push import PushToken
 from backend.models.share import ShareExport
 from backend.models.source_event import SourceEventOutbox
+from backend.models.source_lifecycle import SourceLifecycleState
 from backend.models.subscription import Receipt, Subscription
 from backend.core import copy
 from backend.core.errors import AppException, ErrorCode
@@ -88,6 +90,9 @@ PURGE_TARGETS = (
     (ChatMessage, "chat_messages"),
     (MoodCheckin, "mood_checkins"),
     (Memory, "memories"),
+    (MemoryAuditEvent, "memory_audit_events"),
+    (MemoryExtractionJob, "memory_extraction_jobs"),
+    (SourceLifecycleState, "source_lifecycle_state"),
     (PersonalityProfile, "personality_profiles"),
     (PersonalityAssessment, "personality_assessments"),
     (GrowthRecord, "growth_records"),

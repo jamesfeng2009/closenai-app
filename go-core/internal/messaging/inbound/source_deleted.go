@@ -59,7 +59,8 @@ const ReasonSourceUserIDMismatch = "source_user_id_mismatch"
 // 与 `go.core.source`），并进一张表就会让「加了一个键」看起来不需要加认领者——
 // 而这条链上少一个认领者的表现正是工作单点名的那种静默丢弃。
 var EventEntries = map[string]Entry{
-	SourceDeletedRoutingKey: EntryInvalidateSource,
+	SourceDeletedRoutingKey:   EntryInvalidateSource,
+	SourceLifecycleRoutingKey: EntryApplyMemoryLifecycle,
 }
 
 // sourceDeletedUserIDKey 是事件体里唯一合法的身份键拼写（T7-03 的允许面）：
@@ -97,6 +98,9 @@ func DecodeEvent(d Delivery, maxBodyBytes int) (Call, *domain.PermanentRejection
 	// DisallowUnknownFields 被记成 payload_not_json，看起来像「体不是 JSON」。
 	if bad := rejectForeignIdentity(d.Body, sourceDeletedUserIDKey); bad != nil {
 		return nil, bad
+	}
+	if entry == EntryApplyMemoryLifecycle {
+		return decodeSourceLifecycle(d, userID)
 	}
 	if entry != EntryInvalidateSource {
 		return nil, reject(ReasonUnknownRoutingKey,

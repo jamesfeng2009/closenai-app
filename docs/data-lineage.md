@@ -33,7 +33,7 @@
 | 审计留存 | 无对外接口，只有日志（`purge 举证 …`、`POSTHOG-ERASURE-STUCK …`） | 证明「删过、什么时候删、删了几行」 | — |
 
 列的取值：来源 `go-core` ＝ N2/N7 canonical 表，Go 是唯一写入口（D-5，Python 只在注销时读写）；
-`py-api` ＝ Python 侧服务写入。注销删除 `✅` 进 `PURGE_TARGETS`、`豁免` 进
+`py-api` ＝ Python 侧服务写入；`py-api + go-core` ＝ 迁移期共享写面，必须保持同一状态语义与事务边界。注销删除 `✅` 进 `PURGE_TARGETS`、`豁免` 进
 `PURGE_EXEMPT_TABLES`、`❌` 两者都不进。导出 `✅` 在 `export_targets()` 里、`❌` 在
 `EXPORT_EXCLUDE_REASONS` 里。
 
@@ -42,7 +42,7 @@
 | 表 | 来源 | 注销删除 | 导出 | 理由 |
 |---|---|---|---|---|
 | `chat_messages` | py-api | ✅ | ✅ | 对话本体：用户创作与经历的第一手内容 |
-| `memories` | py-api | ✅ | ✅ | 记忆文本行是用户画像本体；列级排除 `embedding`（派生向量，见 §五-2） |
+| `memories` | py-api + go-core | ✅ | ✅ | 记忆文本行是用户画像本体；迁移期 Python 主写，Go cutover 后可写 usage/archive 生命周期；列级排除 `embedding`（派生向量，见 §五-2） |
 | `mood_checkins` | py-api | ✅ | ✅ | 用户自己填的情绪签到 |
 | `growth_records` | py-api | ✅ | ✅ | 成长记录正文属用户经历 |
 | `user_milestones` | py-api | ✅ | ✅ | 里程碑徽章是用户获得的记录 |
@@ -85,7 +85,10 @@
 | `data_export_jobs` | py-api | ✅ | ✅ | 申请时刻、范围、产物路径都是用户自己的数据；注销时先按 `file_path` 删盘上产物再删行（T1-01） |
 | `posthog_erasure_retries` | py-api | 豁免 | ❌ | T1-02 的外部平台重试台账：它唯一的存在意义就是「`users` 行已删、PostHog 还没擦干净」。进 `PURGE_TARGETS` 会让 `purge_user` 刚写的行被自己的删除循环抹掉，重试线索当场断。自我销毁：擦成功即删行，超 `posthog_erasure_retry_max_days` 打 ERROR 告警后也删行，终态只留日志——所以它不是 J4 否掉的墓碑表 |
 | `analytics_event_receipts` | py-api | ✅ | ❌ | T7-02 匿名分析事件的幂等台账：只有 `event_id`、状态机码与时间戳，无用户可读内容，导出无意义；Python 认领/落账、Go 中继侧同表读写（非 canonical），注销随 `PURGE_TARGETS` 删净 |
-| `source_event_outbox` | py-api | ✅ | ✅ | P2 #20 `source.deleted` 投递台账：只存指针（来源表、行 id、状态、trace），不存消息体；带 `user_id` ⇒ 注销删净，导出列出的是该用户自己的删除投递历史 |
+| `memory_audit_events` | py-api + go-core | ✅ | ❌ | Q6/Q10 状态审计：只存操作枚举、来源、revision、关联 ID、trace/request 与原因，不存记忆正文；Python/Go 共享写面，用户可读内容仍由 `memories` 导出，注销随 `PURGE_TARGETS` 删净 |
+| `memory_extraction_jobs` | py-api | ✅ | ❌ | Q5 抽取任务：来源消息 ID、有界历史 ID、租约/重试/错误码属内部运行状态，不是用户可读内容；注销删净，避免账号删除后继续抽取 |
+| `source_lifecycle_state` | go-core | ✅ | ❌ | Q9 生命周期投影：按用户/来源记录最新 revision、operation 与检索资格，不含正文；可由事件重建，不是第二套事实权威。停用/归档不等于删除事实，注销删净 |
+| `source_event_outbox` | py-api + go-core | ✅ | ❌ | P2 #20 与 Q9 事件投递台账：Python/Go 生命周期写面共用，只存指针（来源表、行 id、operation/revision、状态、trace），不存消息体；带 `user_id` ⇒ 注销删净。Q6 起不再作为用户可读删除历史导出，避免泄露内部重试/队列元数据 |
 
 ## 三、兼容期布尔位的出处
 

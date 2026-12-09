@@ -177,8 +177,17 @@ func TestUnknownEventKeyBeatsEveryOtherGate(t *testing.T) {
 //
 // 并表＝「加一个键看起来不需要加认领者」，而这条链上少一个认领者的表现是静默丢弃。
 func TestEventFaceNeverUsesTheCandidateEntryTable(t *testing.T) {
-	if len(EventEntries) != 1 {
-		t.Fatalf("EventEntries 有 %d 条，本批只准 source.deleted 一条：%v", len(EventEntries), EventEntries)
+	wantEntries := map[string]Entry{
+		SourceDeletedRoutingKey:   EntryInvalidateSource,
+		SourceLifecycleRoutingKey: EntryApplyMemoryLifecycle,
+	}
+	if len(EventEntries) != len(wantEntries) {
+		t.Fatalf("EventEntries=%v，必须恰好包含 deleted 与 lifecycle 两个入口", EventEntries)
+	}
+	for key, wantEntry := range wantEntries {
+		if got := EventEntries[key]; got != wantEntry {
+			t.Errorf("EventEntries[%q]=%q，want %q", key, got, wantEntry)
+		}
 	}
 	for key := range EventEntries {
 		if _, dup := CandidateEntries[key]; dup {

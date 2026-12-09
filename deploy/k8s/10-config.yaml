@@ -29,6 +29,20 @@ data:
   SHUTDOWN_TIMEOUT_SECONDS: "15"
   PYTHONDONTWRITEBYTECODE: "1"
   PYTHONUNBUFFERED: "1"
+  # ── 国内模型（非敏感默认值；API/RPC/worker 都 envFrom 本 ConfigMap）──
+  # 只需在 Secret closenai-runtime 配置所选 provider 的 Key。chat 与 embedding
+  # 可分provider：例如 LLM_PROVIDER=doubao + EMBEDDING_PROVIDER=dashscope。
+  LLM_PROVIDER: "dashscope"
+  DASHSCOPE_BASE_URL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  DASHSCOPE_MODEL: "qwen3.6-flash"
+  DASHSCOPE_LITE_MODEL: "qwen-flash"
+  DASHSCOPE_EMBEDDING_MODEL: "text-embedding-v4"
+  DOUBAO_BASE_URL: "https://ark.cn-beijing.volces.com/api/v3"
+  EMBEDDING_PROVIDER: ""
+  EMBEDDING_DIM: "512"
+  LLM_TIMEOUT_SECONDS: "30"
+  LLM_MAX_RETRIES: "0"
+  MEMORY_INJECT_RANK: "distance"
   # ── N8 灰度面（Go-only，变量名带 CLOSEN_ 前缀，Python 侧没有对应字段）──
   # 集群内 py-api 的 Service 地址。百分比未到 100 的域，go-api 把请求逐字转交到这里；
   # 缺这个值而百分比 <100 时 go-api **拒绝启动**，所以它不能留空或靠默认值。

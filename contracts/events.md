@@ -48,6 +48,7 @@ publisher 对它们一律回 `ErrNoConsumerBound`；命令面（`ai.*.requested`
 | `closenai.ai.candidates` | `candidate.insight` | `go.candidate.accept` | candidate | 键 14:70 逐字／队列 14:55 逐字 |
 | `closenai.ai.candidates` | `candidate.*` | `go.candidate.accept` | candidate | 通配为本地补齐，覆盖 fact/evidence/proactive 家族（R5/R6） |
 | `closenai.events` | `source.deleted` | `go.source.deleted` | event | 键与队列都是本地补齐（T2-06／B-08）：V3 14 §3 没有这一格，它要回答的是「来源行被删之后已入账证据怎么办」 |
+| `closenai.events` | `source.lifecycle_changed` | `go.source.deleted` | event | Q9 revision 有序的停用/恢复/归档/纠正投影；与 deleted 共用消费者，但使用独立消息体，禁止把停用伪装成删除 |
 
 ## 三、每条 purpose 队列的伴生队列（14 §8 的显式重试阶梯）
 

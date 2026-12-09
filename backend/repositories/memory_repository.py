@@ -5,11 +5,11 @@
 - 列表 / 详情 / 创建 / 语义搜索（pgvector）
 - 三态版本化（current / superseded / reverted）写入
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 from uuid import uuid4
 
-from sqlalchemy import select, update, text, func
+from sqlalchemy import or_, select, update, text, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.models.memory import Memory
@@ -31,6 +31,10 @@ class MemoryRepository:
         status: str = "current",
         emotion_context: Optional[str] = None,
         generation_run_id: Optional[str] = None,
+        source_message_id: Optional[str] = None,
+        occurred_at: Optional[datetime] = None,
+        inject_enabled: bool = True,
+        archived_at: Optional[datetime] = None,
     ) -> Memory:
         """新建一条记忆。"""
         memory = Memory(
@@ -44,6 +48,10 @@ class MemoryRepository:
             embedding=embedding,
             emotion_context=emotion_context,
             generation_run_id=generation_run_id,
+            source_message_id=source_message_id,
+            occurred_at=occurred_at,
+            inject_enabled=inject_enabled,
+            archived_at=archived_at,
         )
         db.add(memory)
         await db.flush()
@@ -107,13 +115,16 @@ class MemoryRepository:
         limit: int = 20,
         category: Optional[str] = None,
         status: str = "current",
+        include_archived: bool = False,
     ) -> List[Memory]:
-        """查询记忆列表，默认只返回 current 状态（不含已软删除）。"""
+        """查询记忆列表，默认只返回 current 且未归档（不含已软删除）。"""
         stmt = select(Memory).where(
             Memory.user_id == user_id,
             Memory.status == status,
             Memory.deleted == False,  # noqa: E712
         )
+        if not include_archived:
+            stmt = stmt.where(Memory.archived_at.is_(None))
         if category:
             stmt = stmt.where(Memory.category == category)
         # `id` 次级键不是装饰：created_at 的 server_default 是 now()，PG 里它是**事务级**
@@ -232,6 +243,14 @@ class MemoryRepository:
         limit: int = 10,
         include_superseded: bool = False,
         category: Optional[str] = None,
+        for_injection: bool = False,
+        categories: Optional[List[str]] = None,
+        since: Optional[datetime] = None,
+        until: Optional[datetime] = None,
+        person: Optional[str] = None,
+        at: Optional[datetime] = None,
+        scope: Optional[str] = None,
+        include_inactive: bool = False,
     ) -> List[Memory]:
         """
         pgvector 余弦相似度搜索（不含已软删除）。
@@ -243,23 +262,116 @@ class MemoryRepository:
         status_filter = "status IN ('current')"
         if include_superseded:
             status_filter = "status IN ('current', 'superseded')"
-        category_filter = "AND category = :cat" if category else ""
+        filters = ["deleted = FALSE", "embedding IS NOT NULL"]
+        params: dict = {"uid": user_id, "q": query_embedding, "limit": limit}
+        if category:
+            filters.append("category = :cat")
+            params["cat"] = category
+        if categories:
+            filters.append("category = ANY(:categories)")
+            params["categories"] = categories
+        if for_injection:
+            filters.extend(["inject_enabled = TRUE", "archived_at IS NULL"])
+        if for_injection and not include_inactive:
+            params["valid_at"] = at or datetime.now(timezone.utc)
+            filters.extend([
+                "(valid_from IS NULL OR valid_from <= :valid_at)",
+                "(valid_to IS NULL OR valid_to > :valid_at)",
+            ])
+        if for_injection:
+            # No explicit conversation scope means a general chat: do not leak
+            # work/health/goal-scoped facts into an unrelated context. Global
+            # facts remain eligible in every explicit scope.
+            filters.append("(scope_type = 'global'" + (" OR scope_type = :scope)" if scope else ")"))
+            if scope:
+                params["scope"] = scope[:32]
+        if since is not None:
+            filters.append("COALESCE(occurred_at, created_at) >= :since")
+            params["since"] = since
+        if until is not None:
+            filters.append("COALESCE(occurred_at, created_at) < :until")
+            params["until"] = until
+        if person:
+            # 显式人名过滤是词面条件；Q7 评测决定它是否作为独立召回通道。
+            filters.append("content ILIKE :person")
+            params["person"] = f"%{person.strip()[:100]}%"
+        category_filter = " AND ".join(filters)
         # 显式将查询向量 CAST 为 halfvec(512)，避免 "operator does not exist: halfvec <=> double precision[]" 错误
         sql = text(
             f"""
             SELECT *, 1 - (embedding <=> CAST(:q AS halfvec)) AS similarity
             FROM memories
-            WHERE user_id = :uid AND {status_filter} AND deleted = FALSE
-              AND embedding IS NOT NULL {category_filter}
+            WHERE user_id = :uid AND {status_filter} AND {category_filter}
             ORDER BY embedding <=> CAST(:q AS halfvec)
             LIMIT :limit
             """
         )
-        params: dict = {"uid": user_id, "q": query_embedding, "limit": limit}
-        if category:
-            params["cat"] = category
         result = await db.execute(sql, params)
         return list(result.mappings().all())
+
+    async def lexical_candidates(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        terms: List[str],
+        *,
+        limit: int = 20,
+        include_superseded: bool = False,
+        for_injection: bool = True,
+        categories: Optional[List[str]] = None,
+        since: Optional[datetime] = None,
+        until: Optional[datetime] = None,
+        person: Optional[str] = None,
+        at: Optional[datetime] = None,
+        scope: Optional[str] = None,
+        include_inactive: bool = False,
+    ) -> List[Memory]:
+        """Q7 关键词/专名精确召回通道（SQLite 测试与 PG 均可执行）。
+
+        与向量通道共用类别/时间/人名过滤，避免 RRF 把被显式条件排除的候选又召回。
+        只做用户隔离、状态/删除/开关过滤和词面匹配，不修改任何记忆。RRF 融合在
+        service 层完成；每个词都是参数绑定，绝不拼接用户输入为 SQL。
+        """
+        clean = [t.strip()[:100] for t in terms if t and t.strip()]
+        if not clean:
+            return []
+        statuses = ("current", "superseded") if include_superseded else ("current",)
+        stmt = select(Memory).where(
+            Memory.user_id == user_id,
+            Memory.deleted.is_(False),
+            Memory.status.in_(statuses),
+            or_(*[Memory.content.ilike(f"%{term}%") for term in clean[:16]]),
+        )
+        if for_injection:
+            stmt = stmt.where(
+                Memory.inject_enabled.is_(True), Memory.archived_at.is_(None)
+            )
+        if for_injection and not include_inactive:
+            valid_at = at or datetime.now(timezone.utc)
+            stmt = stmt.where(
+                or_(Memory.valid_from.is_(None), Memory.valid_from <= valid_at),
+                or_(Memory.valid_to.is_(None), Memory.valid_to > valid_at),
+            )
+        if for_injection:
+            if scope:
+                stmt = stmt.where(or_(
+                    Memory.scope_type == "global", Memory.scope_type == scope[:32]
+                ))
+            else:
+                stmt = stmt.where(Memory.scope_type == "global")
+        if categories:
+            clean_categories = [c.strip() for c in categories if c and c.strip()]
+            if clean_categories:
+                stmt = stmt.where(Memory.category.in_(clean_categories[:20]))
+        if since is not None:
+            stmt = stmt.where(func.coalesce(Memory.occurred_at, Memory.created_at) >= since)
+        if until is not None:
+            stmt = stmt.where(func.coalesce(Memory.occurred_at, Memory.created_at) < until)
+        if person and person.strip():
+            stmt = stmt.where(Memory.content.ilike(f"%{person.strip()[:100]}%"))
+        stmt = stmt.order_by(Memory.created_at.desc()).limit(limit)
+        result = await db.execute(stmt)
+        return list(result.scalars().all())
 
     async def version_out(
         self,
@@ -324,6 +436,28 @@ class MemoryRepository:
             .values(conviction_score=conviction)
         )
         await db.flush()
+
+    async def update_usage(
+        self, db: AsyncSession, memory_id: str, user_id: str, *, inject_enabled: bool
+    ) -> Optional[Memory]:
+        """更新注入开关并返回当前行；重复设置同一值保持幂等。"""
+        memory = await self.get(db, memory_id, user_id)
+        if memory is None:
+            return None
+        memory.inject_enabled = inject_enabled
+        await db.flush()
+        return memory
+
+    async def set_archived(
+        self, db: AsyncSession, memory_id: str, user_id: str, *, archived_at: Optional[datetime]
+    ) -> Optional[Memory]:
+        """归档/恢复；归档不是删除，行与证据关系均保留。"""
+        memory = await self.get(db, memory_id, user_id)
+        if memory is None:
+            return None
+        memory.archived_at = archived_at
+        await db.flush()
+        return memory
 
     async def update_emotion_context(
         self, db: AsyncSession, memory_id: str, user_id: str, emotion_context: Optional[str]

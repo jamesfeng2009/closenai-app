@@ -136,6 +136,16 @@ class SourceEventProducer:
             raise
         return message
 
+    async def publish_raw(self, message: Any) -> Any:
+        """Publish an already encoded event through the confirmed event channel."""
+        publisher = await self._ensure_publisher()
+        try:
+            await publisher.publish(message)
+        except Exception:
+            self._publisher = None
+            raise
+        return message
+
     async def close(self) -> None:
         if self._conn is not None:
             await self._conn.close()
@@ -233,6 +243,11 @@ async def deliver_source_event(
         return {"published": False, "reason": REASON_OUTBOX_MISSING, "message_id": message_id}
     if row.status == STATUS_PUBLISHED:
         return {"published": True, "reason": REASON_PUBLISHED, "message_id": message_id}
+    if row.operation != "deleted" or row.memory_revision is not None:
+        # Never encode a revision-scoped inject/archive/validity intent as a
+        # deletion, even if a future caller passes its message id here. Leave
+        # the row untouched for retry_pending_lifecycle_events.
+        return {"published": False, "reason": REASON_CONTRACT, "message_id": message_id}
 
     report = await publish_source_deleted(
         user_id=row.user_id,
@@ -281,6 +296,11 @@ async def retry_pending_source_events(
         .where(
             SourceEventOutbox.status == STATUS_PENDING,
             SourceEventOutbox.available_at <= now,
+            # Revision-scoped lifecycle rows have a different routing key and
+            # body. Without this predicate the legacy loop would mark them
+            # published as source.deleted before the lifecycle reconciler saw
+            # them, turning inject/archive/validity changes into deletions.
+            SourceEventOutbox.operation == "deleted",
         )
         .order_by(SourceEventOutbox.available_at.asc())
         .limit(limit)
@@ -293,7 +313,24 @@ async def retry_pending_source_events(
             published += 1
         else:
             failed += 1
-    return {"due": len(message_ids), "published": published, "failed": failed}
+
+    # Q6/Q9: revision-scoped lifecycle intents share the same transactional
+    # outbox and retry schedule, but keep their distinct wire event/body.
+    from backend.services.memory_lifecycle_events import retry_pending_lifecycle_events
+
+    lifecycle = await retry_pending_lifecycle_events(db, limit=limit, now=now)
+    summary = {
+        "due": len(message_ids) + lifecycle["due"],
+        "published": published + lifecycle["published"],
+        "failed": failed + lifecycle["failed"],
+    }
+    # Keep the legacy exact report unchanged when no lifecycle work exists.
+    if lifecycle["due"] or lifecycle["published"] or lifecycle["failed"]:
+        summary["source_deleted"] = {
+            "due": len(message_ids), "published": published, "failed": failed,
+        }
+        summary["lifecycle"] = lifecycle
+    return summary
 
 
 async def schedule_source_deleted(

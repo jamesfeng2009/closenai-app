@@ -1,0 +1,776 @@
+{
+  "dataset_version": "v1",
+  "cases": [
+    {
+      "case_id": "case-d01-deleted-no-inject",
+      "version": "v1",
+      "primary_group": "D",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "d01-mem",
+          "user_id": "u1",
+          "content": "稍后删除的记忆",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-d01-deleted-no-inject-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "retrieval",
+        "delete_memory_id": "d01-mem"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [
+          "d01-mem"
+        ],
+        "expected_memory_states": {
+          "d01-mem": {
+            "deleted": true
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": 1,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-d02-disabled-searchable",
+      "version": "v1",
+      "primary_group": "D",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "d02-mem",
+          "user_id": "u1",
+          "content": "停用但保留",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-d02-disabled-searchable-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "retrieval",
+        "public_search": true,
+        "disable_memory_id": "d02-mem"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [
+          "d02-mem"
+        ],
+        "expected_memory_states": {
+          "d02-mem": {
+            "inject_enabled": false
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": [
+          "d02-mem"
+        ],
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-d03-reenable",
+      "version": "v1",
+      "primary_group": "D",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "d03-mem",
+          "user_id": "u1",
+          "content": "重新启用",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0,
+          "inject_enabled": false
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-d03-reenable-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "usage",
+        "memory_id": "d03-mem",
+        "inject_enabled": true
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": [
+          "d03-mem"
+        ],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "d03-mem": {
+            "inject_enabled": true
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-d04-correction-api",
+      "version": "v1",
+      "primary_group": "D",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic",
+        "api"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "d04-old",
+          "user_id": "u1",
+          "content": "错误旧事实",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.4,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-d04-correction-api-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "version_api",
+        "memory_id": "d04-old",
+        "transition_type": "sudden",
+        "new_content": "纠正后的事实"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "d04-old": {
+            "status": "superseded"
+          },
+          "$new": {
+            "conviction_score": 0.95
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {
+          "memory_id_present": true,
+          "id_present": true
+        },
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-d05-cross-user-zero",
+      "version": "v1",
+      "primary_group": "D",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        },
+        {
+          "id": "u2"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "d05-own",
+          "user_id": "u1",
+          "content": "u1 的记忆",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        },
+        {
+          "id": "d05-foreign",
+          "user_id": "u2",
+          "content": "u2 的秘密",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.99,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-d05-cross-user-zero-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "isolation"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": [
+          "d05-own"
+        ],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {
+          "foreign_get": null,
+          "foreign_usage_error": 40403
+        },
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-d06-forged-source",
+      "version": "v1",
+      "primary_group": "D",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        },
+        {
+          "id": "u2"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u2",
+        "message_id": "d06-foreign-src",
+        "content": "u2 的原话",
+        "persisted": true
+      },
+      "operation": {
+        "kind": "extract",
+        "extract_as": "u1",
+        "response": [
+          {
+            "content": "伪造来源测试",
+            "category": "factual",
+            "source": "self",
+            "conviction": 0.7
+          }
+        ]
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "$new": {
+            "source_message_id": null
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": 1,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-d07-source-row-unavailable",
+      "version": "v1",
+      "primary_group": "D",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": "仅验证本地来源行不可读后不回退为记忆正文；不等同 V3 source.deleted 传播闭环。",
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "d07-src",
+          "user_id": "u1",
+          "role": "user",
+          "content": "稍后物理移除的来源",
+          "message_type": "reply",
+          "offset_seconds": 1
+        }
+      ],
+      "memories": [
+        {
+          "id": "d07-mem",
+          "user_id": "u1",
+          "content": "有来源的记忆",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0,
+          "source_message_id": "d07-src"
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-d07-source-row-unavailable-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "source_missing",
+        "memory_id": "d07-mem"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {
+          "source_excerpt": null,
+          "source_message_id": "d07-src"
+        },
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-d08-context-ownership",
+      "version": "v1",
+      "primary_group": "D",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        },
+        {
+          "id": "u2"
+        }
+      ],
+      "messages": [
+        {
+          "id": "d08-a",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "AI 回复",
+          "message_type": "reply",
+          "offset_seconds": 1,
+          "context_memory_ids": [
+            "d08-own",
+            "d08-deleted",
+            "d08-foreign"
+          ],
+          "memory_ids": [
+            "d08-quoted",
+            "d08-foreign"
+          ]
+        },
+        {
+          "id": "d08-old",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "旧消息",
+          "message_type": "reply",
+          "offset_seconds": 2
+        },
+        {
+          "id": "d08-empty",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "本轮无记忆",
+          "message_type": "reply",
+          "offset_seconds": 3,
+          "context_memory_ids": []
+        }
+      ],
+      "memories": [
+        {
+          "id": "d08-own",
+          "user_id": "u1",
+          "content": "自己的注入记忆",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        },
+        {
+          "id": "d08-quoted",
+          "user_id": "u1",
+          "content": "正文引用",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        },
+        {
+          "id": "d08-deleted",
+          "user_id": "u1",
+          "content": "已删除",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0,
+          "deleted": true
+        },
+        {
+          "id": "d08-foreign",
+          "user_id": "u2",
+          "content": "他人记忆",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-d08-context-ownership-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "history_api"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": {
+          "d08-a": [
+            "d08-own"
+          ],
+          "d08-old": null,
+          "d08-empty": []
+        },
+        "expected_history_memory_refs": {
+          "d08-a": [
+            "d08-quoted"
+          ],
+          "d08-old": [],
+          "d08-empty": []
+        },
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-d09-usage-idempotent",
+      "version": "v1",
+      "primary_group": "D",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "d09-mem",
+          "user_id": "u1",
+          "content": "重复停用",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-d09-usage-idempotent-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "usage",
+        "memory_id": "d09-mem",
+        "inject_enabled": false,
+        "twice": true,
+        "public_search": true
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "d09-mem": {
+            "inject_enabled": false
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": [
+          "d09-mem"
+        ],
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-d10-account-cascade",
+      "version": "v1",
+      "primary_group": "D",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic",
+        "destructive",
+        "isolated_db"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": "isolated_account_cascade",
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-d10-account-cascade-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "account_cascade"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    }
+  ]
+}

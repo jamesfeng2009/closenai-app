@@ -28,6 +28,7 @@ class ChatRepository:
         message_type: str = "reply",
         ai_generated: bool = False,
         memory_ids: Optional[List[str]] = None,
+        context_memory_ids: Optional[List[str]] = None,
         idempotency_key: Optional[str] = None,
         client_message_id: Optional[str] = None,
         created_at: Optional[datetime] = None,
@@ -45,6 +46,11 @@ class ChatRepository:
             content=content,
             ai_generated=ai_generated,
             memory_ids=",".join(memory_ids) if memory_ids else None,
+            # None＝历史行无法得知；[] 编码为空串＝本轮已知没有注入记忆。
+            context_memory_ids=(
+                ",".join(dict.fromkeys(context_memory_ids))
+                if context_memory_ids is not None else None
+            ),
             idempotency_key=idempotency_key,
             client_message_id=client_message_id,
             **({"created_at": created_at} if created_at is not None else {}),
@@ -96,6 +102,16 @@ class ChatRepository:
             select(ChatMessage).where(ChatMessage.idempotency_key == idempotency_key)
         )
         return result.scalars().first()
+
+    async def get_by_id(
+        self, db: AsyncSession, message_id: str, user_id: Optional[str] = None
+    ) -> Optional[ChatMessage]:
+        """按主键读取；传 user_id 时强制归属，供来源回链与单条回读使用。"""
+        stmt = select(ChatMessage).where(ChatMessage.id == message_id)
+        if user_id is not None:
+            stmt = stmt.where(ChatMessage.user_id == user_id)
+        result = await db.execute(stmt)
+        return result.scalar_one_or_none()
 
     async def get_by_client_message_id(
         self, db: AsyncSession, user_id: str, client_message_id: str
@@ -162,6 +178,52 @@ class ChatRepository:
             stmt = stmt.order_by(ChatMessage.created_at.desc()).limit(limit)
         result = await db.execute(stmt)
         return list(result.scalars().all())
+
+    async def get_context_history(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        *,
+        limit: int = 8,
+        exclude_message_id: Optional[str] = None,
+        before: Optional[datetime] = None,
+    ) -> List[ChatMessage]:
+        """Q1：只给在线陪伴对话使用的最近历史，按 created_at,id 稳定正序返回。
+
+        `reply` 同时覆盖普通 user/assistant 对话；proactive/follow_up/journey/
+        discovery/bedtime/level_up/mood_checkin 等卡片或模板全部排除。mood_checkin
+        是否纳入留给 Q4 用例，首版按任务单保守排除，避免签到模板污染指代。
+        先取最近 `limit` 行再反转为正序；`before` 供 gRPC 排除当前未落库输入时
+        限制在本轮开始之前，避免并发后续消息进入上一轮上下文。
+        """
+        stmt = select(ChatMessage).where(
+            ChatMessage.user_id == user_id,
+            ChatMessage.role.in_(["user", "assistant"]),
+            ChatMessage.message_type == "reply",
+        )
+        if exclude_message_id:
+            stmt = stmt.where(ChatMessage.id != exclude_message_id)
+        if before is not None:
+            stmt = stmt.where(ChatMessage.created_at < before)
+        stmt = stmt.order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc()).limit(limit)
+        result = await db.execute(stmt)
+        return list(reversed(list(result.scalars().all())))
+
+    async def get_latest_reply_message(
+        self, db: AsyncSession, user_id: str
+    ) -> Optional[ChatMessage]:
+        """读取最近一条在线对话消息，供 RPC 判断当前用户行是否已落库。"""
+        result = await db.execute(
+            select(ChatMessage)
+            .where(
+                ChatMessage.user_id == user_id,
+                ChatMessage.role.in_(["user", "assistant"]),
+                ChatMessage.message_type == "reply",
+            )
+            .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
 
     async def count_today(
         self,

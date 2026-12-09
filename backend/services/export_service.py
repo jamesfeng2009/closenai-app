@@ -70,6 +70,21 @@ EXPORT_EXCLUDE_REASONS = {
         "匿名分析事件的幂等台账（event_id + 状态机码 + 时间戳），不是用户可读内容；"
         "导出只会给 zip 加一份内部重试记录（T7-02）。注销仍删净。"
     ),
+    "memory_audit_events": (
+        "内部状态变更审计：只含枚举、关联 ID、trace/request ID 与原因，不是用户记忆正文；"
+        "用户可读的当前/历史记忆仍从 memories 表导出。注销仍删净。"
+    ),
+    "memory_extraction_jobs": (
+        "抽取 worker 的租约/重试/错误码是内部运行状态，且 history_message_ids 只是内部 ID；"
+        "导出无用户阅读价值并会暴露队列元数据。注销仍删净。"
+    ),
+    "source_lifecycle_state": (
+        "V3 生命周期投影只含来源 ID、revision、操作枚举和检索资格，是可重建的内部状态；"
+        "不是用户可读记忆或事实正文。注销仍删净。"
+    ),
+    "source_event_outbox": (
+        "事件投递重试台账只含来源 ID 与 broker 状态，不是用户可读内容；注销仍删净。"
+    ),
 }
 
 # 表内排除列：table → {column: 理由}。与表级排除同一个诚实要求，每格都要有理由。

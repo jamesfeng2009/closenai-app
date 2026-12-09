@@ -26,7 +26,7 @@ from backend.models.schemas import ChatMessageBatchRequest, ChatStreamRequest
 from backend.repositories import chat_repository, memory_repository, user_repository
 from backend.services.chat_service import chat_service
 from backend.services.commitment_service import commitment_service
-from backend.services.memory_service import memory_service
+from backend.services.memory_extraction_job_service import enqueue_for_message
 from backend.services.message_generator import MessageGenerator, message_generator
 from backend.services.user_service import user_service
 
@@ -77,11 +77,12 @@ async def stream_chat(
     # 阶段一事务编排已下沉 chat_service（router 不持有事务边界/不直连 repository）：
     # 配额校验 + 扣减 + 用户消息落库在独立短事务内原子完成（B6：避免行锁横跨 LLM 流）。
     try:
-        await chat_service.prepare_chat_turn(
+        current_user_message_id = await chat_service.prepare_chat_turn(
             user_id,
             request.content,
             request.message_type,
             client_message_id=request.client_message_id,
+            language=language,
         )
     except AppException as e:
         if e.code == int(ErrorCode.QUOTA_EXCEEDED):
@@ -102,39 +103,51 @@ async def stream_chat(
     # 同用户并发请求不被 LLM 耗时（3-10s）阻塞。AI 回复写入与记忆提取由 get_db
     # 在流结束后统一 commit；阶段一已 commit 的用户消息对 db 可见（READ COMMITTED）。
     async def event_stream():
+        assistant_message_id = None
         try:
-            # 记忆上下文注入
-            memories = await generator.get_memory_context(db, user_id, request.content)
-            if memories:
-                yield _sse_event("memory_context", {"memories": memories[:3]})
+            # Q1/Q2：历史与记忆各取一次；同一快照供 prompt、SSE 和落库使用。
+            context = await generator.assemble_chat_context(
+                db,
+                user_id,
+                request.content,
+                current_message_id=current_user_message_id,
+            )
+            if context.memories:
+                yield _sse_event("memory_context", {"memories": context.memory_event_payload()})
 
             # 流式生成（PRD：端到端响应 < 3s，不做人为延迟）
             full = []
-            async for chunk in generator.generate_chat_stream(
+            async for chunk in generator.emit_chat_tokens(
                 db=db,
                 user_id=user_id,
                 user_input=request.content,
-                message_type=request.message_type,
                 language=language,
+                context=context,
             ):
                 full.append(chunk)
                 yield _sse_event("token", {"content": chunk})
 
-            # 保存 AI 回复
+            # memory_ids 仍是正文引用；context_memory_ids 才是本轮实际注入集合。
             reply = "".join(full)
             if reply:
-                await chat_repository.create(
-                    db, user_id, "assistant", reply, message_type="reply", ai_generated=True
+                assistant = await chat_repository.create(
+                    db,
+                    user_id,
+                    "assistant",
+                    reply,
+                    message_type="reply",
+                    ai_generated=True,
+                    context_memory_ids=context.injected_memory_ids,
                 )
+                assistant_message_id = assistant.id
 
-            # 对话后自动提取记忆（P0-F02）：token 流已结束，不阻塞 SSE；
-            # 内部全程 try/except 降级，失败仅记日志
-            await memory_service.extract_and_store(db, user_id, request.content, language)
+            # Q4：抽取已在 prepare_chat_turn 中与用户消息同事务持久化。这里在
+            # done 前绝不 await LLM；独立 DB worker 按 source_message_id 重读来源。
 
             # 承诺捕获与负向退出（§5.18）：Rule 抽取零 LLM，内部降级不阻断
             await commitment_service.on_user_message(db, user_id, request.content)
 
-            yield _sse_event("done", {})
+            yield _sse_event("done", {"assistant_message_id": assistant_message_id})
 
         except Exception:
             # 脱敏：内部异常细节只落日志，不下发客户端
@@ -167,7 +180,11 @@ async def chat_history(
     messages = await chat_repository.get_history(db, user_id, limit=limit, since=since)
 
     wanted = {
-        mid for m in messages for mid in (m.memory_ids or "").split(",") if mid
+        mid
+        for m in messages
+        for raw in (m.memory_ids, m.context_memory_ids)
+        for mid in (raw or "").split(",")
+        if mid
     }
     by_id = {}
     if wanted:
@@ -180,15 +197,20 @@ async def chat_history(
     # 不能再反转，否则水位翻页的先后顺序又反了。
     ordered = messages if since is not None else list(reversed(messages))
     for m in ordered:
-        refs = [
-            {
-                "memory_id": mem.id,
-                "created_at": mem.created_at,
-                "excerpt": " ".join(mem.content.split()),
-            }
-            for mem in (by_id.get(mid) for mid in (m.memory_ids or "").split(",") if mid)
-            if mem is not None
-        ]
+        def _refs(raw: str | None):
+            return [
+                {
+                    "memory_id": mem.id,
+                    "created_at": mem.created_at,
+                    "excerpt": " ".join(mem.content.split()),
+                }
+                for mem in (by_id.get(mid) for mid in (raw or "").split(",") if mid)
+                if mem is not None
+            ]
+
+        refs = _refs(m.memory_ids)
+        # Q2 冻结口径：旧行 NULL → null；本轮已知空集合（空串）→ []。
+        context_refs = None if m.context_memory_ids is None else _refs(m.context_memory_ids)
         history.append(
             {
                 "id": m.id,
@@ -201,6 +223,7 @@ async def chat_history(
                 "client_message_id": getattr(m, "client_message_id", None),
                 "created_at": m.created_at,
                 "memory_refs": refs,
+                "context_memories": context_refs,
             }
         )
     return success(history)
@@ -225,7 +248,7 @@ async def sync_chat_messages(
     created: list[str] = []
     existing: list[str] = []
     for item in payload.messages:
-        _, is_new = await chat_repository.create_from_client(
+        message, is_new = await chat_repository.create_from_client(
             db,
             user_id,
             item.client_message_id,
@@ -233,6 +256,8 @@ async def sync_chat_messages(
             message_type=item.message_type,
             created_at=item.created_at,
         )
+        if is_new:
+            await enqueue_for_message(db, user_id=user_id, message=message)
         (created if is_new else existing).append(item.client_message_id)
 
     if created:

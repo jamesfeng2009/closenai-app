@@ -469,7 +469,9 @@ def build_register(rows: list, spec: dict) -> str:
 def main() -> None:
     from backend.main import app
 
-    CONTRACTS_DIR.mkdir(exist_ok=True)
+    # 先判存在再建：部分沙箱的文件代理会把 exist_ok=True 的 mkdir 也拦成 EEXIST。
+    if not CONTRACTS_DIR.exists():
+        CONTRACTS_DIR.mkdir(parents=True)
     spec = app.openapi()
     (CONTRACTS_DIR / "openapi.json").write_text(
         json.dumps(spec, ensure_ascii=False, indent=2, sort_keys=True) + "\n",

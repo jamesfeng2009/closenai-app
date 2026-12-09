@@ -53,6 +53,9 @@ class ErrorCode(IntEnum):
     PRO_REQUIRED = 40302
     AI_CONSENT_REQUIRED = 40303  # 未同意 AI 数据共享（5.1.2(i)），前端弹 consent 弹窗
     ENTITLEMENT_REQUIRED = 40304  # 未持有 Life Archive 买断权益（M6），且无订阅月度免费额度
+    # 语音 B / B04-1：voice_processing 在 PURPOSE_LINKED_FLAGS 里没有布尔位，
+    # 必须查台账而不是读 user.ai_consent——前端收到 40305 引导去同意台账重新表态。
+    VOICE_CONSENT_REQUIRED = 40305  # 未同意语音处理 / 当前文案版本未重新表态
     # 资源
     USER_NOT_FOUND = 40401
     RESOURCE_NOT_FOUND = 40402

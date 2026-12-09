@@ -32,6 +32,10 @@ class SourceEventOutbox(Base):
     user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
     source_table: Mapped[str] = mapped_column(String(64), nullable=False)
     source_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    # Legacy rows default to source.deleted. Revision-scoped lifecycle rows use
+    # operation=inject_disabled/archived/... and a unique revision in message_id.
+    operation: Mapped[str] = mapped_column(String(32), nullable=False, default="deleted", server_default="deleted")
+    memory_revision: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # ''＝产生这一行时没有 trace（与 outbox_messages.trace_id 同口径）
     trace_id: Mapped[str] = mapped_column(String(128), nullable=False, default="")
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")

@@ -33,9 +33,9 @@ var MemoriesLimitSpec = IntQuerySpec{
 // 那一列是 halfvec，Go 全仓没有它的解析器，且响应里也不出现——所以 SQL 必须
 // 显式收缩列，禁 SELECT *，见 legacy_batch6.go）。
 //
-// 字段序按 MemoryResponse 的声明序（models/schemas.py:49-63）排，
-// 只有 conviction_score→Conviction、transition_reason→TransitionReason 这类
-// 列名与键名的差异；status 列与 status 键同名同值（原样回显，不做映射）。
+// 字段序按 MemoryResponse 的声明序排，只有 conviction_score→Conviction、
+// transition_reason→TransitionReason 这类列名与键名的差异；status 列与 status
+// 键同名同值（原样回显，不做映射）。
 type MemoryRow struct {
 	ID       string
 	UserID   string
@@ -48,7 +48,7 @@ type MemoryRow struct {
 	// 而不是 encoding/json 的 float（后者把 0.0 写成 0）。
 	Conviction float64
 	CreatedAt  time.Time
-	// 可空三件套：NULL 与空串在这一层必须还能分得开。
+	// 可空字段：NULL 与空串在这一层必须还能分得开。
 	HasSupersededAt     bool
 	SupersededAt        time.Time
 	HasTransitionReason bool
@@ -56,4 +56,29 @@ type MemoryRow struct {
 	// Labels 是列原文（TEXT，存的是 `{"labels": [...], "commitment": {...}}` 那种
 	// JSON 字符串）。NULL 折成空串即可：Python 的 _parse_labels 对 NULL 与 "" 同判。
 	Labels string
+	// Q6/Q5/Q10：全部来自 memories 实列，不能用常量替代，否则停用/来源/归档
+	// 状态会在切流后静默失真。InjectEnabled 是 NOT NULL（迁移默认 true）。
+	InjectEnabled      bool
+	HasSourceMessageID bool
+	SourceMessageID    string
+	HasOccurredAt      bool
+	OccurredAt         time.Time
+	HasArchivedAt      bool
+	ArchivedAt         time.Time
+	Revision           int
+	HasPredicate       bool
+	Predicate          string
+	HasFactType        bool
+	FactType           string
+	HasValidFrom       bool
+	ValidFrom          time.Time
+	HasValidTo         bool
+	ValidTo            time.Time
+	ScopeType          string
+	HasScopeID         bool
+	ScopeID            string
+	// SourceExcerpt 只由详情查询的 chat_messages 相关子查询填充；列表保持
+	// HasSourceExcerpt=false，与 Python list_memories 不读来源原文一致。
+	HasSourceExcerpt bool
+	SourceExcerpt    string
 }

@@ -339,6 +339,26 @@ async def test_artifact_opens_and_is_readable_ndjson(db, make_user, export_root)
     assert "\\u" not in files["tables/memories.ndjson"]
 
 
+async def test_archived_memory_is_still_exported_with_control_fields(db, make_user, export_root):
+    """Q10：归档只是退出日常上下文，不允许变成用户数据丢失。"""
+    await make_user("u1")
+    await seed(db, "u1")
+    archived_at = utc_now()
+    memory = await db.get(Memory, "mem-u1")
+    memory.archived_at = archived_at
+    memory.inject_enabled = False
+    memory.source_message_id = "chat-u1"
+    await db.flush()
+    job = await build_ready_job(db)
+    files = read_zip(export_root / job.file_path)
+    rows = ndjson(files["tables/memories.ndjson"])
+    assert len(rows) == 1
+    assert rows[0]["archived_at"] is not None
+    assert rows[0]["inject_enabled"] is False
+    assert rows[0]["source_message_id"] == "chat-u1"
+    assert "embedding" not in rows[0]
+
+
 async def test_export_excludes_secrets(db, make_user, export_root):
     """工作单点名判据③（§14.1 禁止导出物含 access token/支付凭证）：按字节取证。"""
     await make_user("u1")

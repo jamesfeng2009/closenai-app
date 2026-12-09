@@ -111,9 +111,18 @@ def stub_semantic_search(monkeypatch):
     state = {"rows": []}
 
     async def fake_search(
-        db, user_id, query_embedding, limit=10, include_superseded=False, category=None
+        db, user_id, query_embedding, limit=10, include_superseded=False, category=None,
+        **filters,
     ):
-        return [dict(r) for r in state["rows"]][:limit]
+        rows = []
+        for original in state["rows"]:
+            r = dict(original)
+            if filters.get("for_injection") and (
+                r.get("inject_enabled", True) is False or r.get("archived_at") is not None
+            ):
+                continue
+            rows.append(r)
+        return rows[:limit]
 
     monkeypatch.setattr(memory_repository, "semantic_search", fake_search)
     return state

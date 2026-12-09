@@ -116,6 +116,10 @@ var EventRoutes = []Route{
 		Kind: KindEvent,
 		Source: "键与队列都是本地补齐（T2-06／B-08）：V3 14 §3 没有这一格，" +
 			"它要回答的是「来源行被删之后已入账证据怎么办」"},
+	{RoutingKey: "source.lifecycle_changed", Exchange: ExchangeEvents, Queue: "go.source.deleted",
+		Kind: KindEvent,
+		Source: "Q9 revision 有序的停用/恢复/归档/纠正投影；与 deleted 共用消费者，" +
+			"但使用独立消息体，禁止把停用伪装成删除"},
 }
 
 // Declarer 是声明拓扑需要的通道面。`*amqp091.Channel` 逐字满足这三个签名

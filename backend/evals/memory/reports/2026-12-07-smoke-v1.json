@@ -1,0 +1,226 @@
+{
+  "dataset_version": "v1",
+  "git_sha": "ce93da36d8d86b83711c77c0a3ff22f751e01aff",
+  "code_version": "worktree-uncommitted",
+  "model": "fake-llm",
+  "embedding_model": "fake-embedding-512",
+  "prompt_version": "q4-v1-current-worktree",
+  "python_version": "3.12.11",
+  "quality_boundary": "流水线结果：真实 embedding/LLM 未运行，不得宣称 Recall 或生成质量达标。",
+  "real_embedding": false,
+  "real_llm": false,
+  "totals": {
+    "cases": 30,
+    "passed": 30,
+    "failed": 0,
+    "skipped": 0
+  },
+  "metrics": {
+    "recall_at_5": null,
+    "injection_precision": null,
+    "real_retrieval_latency_p50_p95": null,
+    "real_generation_latency_p50_p95": null,
+    "token_usage": null,
+    "note": "JUnit 汇总只证明场景通过/跳过；真实 embedding/LLM 指标未测量，不填 0。"
+  },
+  "results": [
+    {
+      "case_id": "case-a01-empty",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-a02-coreference",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-a03-topic-switch",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-a04-current-excluded",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-a05-window-order",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-a06-non-dialogue",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-b01-top-candidates",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-b03-superseded-label",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-b05-top-five",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-b07-empty",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-b09-weighted-pipeline",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-c01-source",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-c06-duplicate-reinforce",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-c07-conflict-version",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-c08-negative-emotion-guard",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-c09-explicit-correction",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-c10-no-auto-revert",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-d01-deleted-no-inject",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-d02-disabled-searchable",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-d03-reenable",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-d05-cross-user-zero",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-d06-forged-source",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-d08-context-ownership",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-e01-zh-fact-change",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-e02-en-coreference",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-e06-language-precedence",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-e07-source-untranslated",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-f04-past-not-current",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-f05-context-vs-quote",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    },
+    {
+      "case_id": "case-f06-no-fabricated-source",
+      "status": "passed",
+      "skip_reason": null,
+      "differences": []
+    }
+  ],
+  "pytest_exit_code": 0,
+  "selected_count": 30,
+  "pytest_summary_tail": [
+    "30 passed in 1.66s"
+  ],
+  "report_scope": "JUnit XML per-case status; assertion details remain in CI logs",
+  "selected_groups": {
+    "A": 6,
+    "B": 5,
+    "C": 6,
+    "D": 6,
+    "E": 4,
+    "F": 3
+  },
+  "real_pgvector_mechanical_tests": {
+    "available": false,
+    "note": "本报告不把独立的 test_memory_retrieval_pg.py 计入质量指标；需另行设置 TEST_DATABASE_URL 运行。"
+  }
+}

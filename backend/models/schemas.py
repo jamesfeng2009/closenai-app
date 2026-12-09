@@ -75,8 +75,59 @@ class MemoryResponse(BaseModel):
     superseded_at: Optional[datetime] = None
     transition_reason: Optional[str] = None
     similarity: Optional[float] = None  # 语义搜索命中时的相似度
-    regressed: bool = False  # 本次检索触发了回归识别（[回归信念] 标注）
+    # deprecated（Q3）：读取不再自动 revert，该键恒 false，仅为旧客户端/黄金契约保留。
+    regressed: bool = False
     labels: Optional[List[str]] = None  # 结构化标签（§5.18：["commitment"]），无标签为 None
+    inject_enabled: bool = True
+    source_message_id: Optional[str] = None
+    source_excerpt: Optional[str] = None
+    occurred_at: Optional[datetime] = None
+    archived_at: Optional[datetime] = None
+    revision: int = 1
+    predicate: Optional[str] = None
+    fact_type: Optional[str] = None
+    valid_from: Optional[datetime] = None
+    valid_to: Optional[datetime] = None
+    scope_type: str = "global"
+    scope_id: Optional[str] = None
+
+
+class MemoryChange(BaseModel):
+    """Incremental sync row. Deleted rows carry only the tombstone fields."""
+
+    id: str
+    revision: int
+    updated_at: datetime
+    deleted: bool = False
+    memory: Optional[MemoryResponse] = None
+
+
+class MemoryChangePage(BaseModel):
+    items: List[MemoryChange]
+    next_cursor: Optional[str] = None
+    has_more: bool = False
+    full_refresh_required: bool = False
+
+
+class MemoryValidityUpdate(BaseModel):
+    """Set/clear validity and applicability without deleting the memory."""
+
+    valid_from: Optional[datetime] = None
+    valid_to: Optional[datetime] = None
+    scope_type: str = "global"
+    scope_id: Optional[str] = None
+
+
+class MemoryUsageRequest(BaseModel):
+    """停用/恢复记忆的对话注入资格；不删除用户数据。"""
+
+    inject_enabled: bool
+
+
+class MemoryArchiveRequest(BaseModel):
+    """归档/恢复记忆；归档只影响默认列表与日常注入，不删除。"""
+
+    archived: bool
 
 
 class MemorySearchRequest(BaseModel):
@@ -84,6 +135,11 @@ class MemorySearchRequest(BaseModel):
     query: str = Field(..., description="搜索查询")
     limit: int = Field(10, ge=1, le=100, description="返回结果数")
     include_superseded: bool = Field(False, description="是否包含已替代记忆")
+    categories: Optional[List[str]] = Field(None, description="类别精确过滤（任一命中）")
+    since: Optional[datetime] = Field(None, description="发生时间下界（含）")
+    until: Optional[datetime] = Field(None, description="发生时间上界（不含）")
+    person: Optional[str] = Field(None, max_length=100, description="人名词面过滤")
+    include_archived: bool = Field(True, description="公共搜索默认包含归档；注入路径始终排除")
 
 
 class MemoryVersionRequest(BaseModel):

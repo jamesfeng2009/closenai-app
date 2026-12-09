@@ -637,3 +637,41 @@ async def test_switch_off_after_failure_does_not_burn_attempts(
     )
     assert row.attempt_count == 1, "开关关掉也烧一次重试额度＝打开前额度已经用完"
     assert row.status == source_events.STATUS_PENDING
+
+
+async def test_retry_reconciler_never_encodes_lifecycle_as_deleted(db, enabled, monkeypatch):
+    """Regression: the legacy retry scan must not claim revision-scoped rows."""
+    from backend.services import memory_lifecycle_events as lifecycle_events
+
+    await _seed_pending(db, available_at=datetime.now(timezone.utc) - timedelta(seconds=1))
+    lifecycle_id = "memsrc-life-r2"
+    db.add(SourceEventOutbox(
+        message_id=lifecycle_id,
+        user_id=USER_ID,
+        source_table="memories",
+        source_id="memory-life",
+        operation="archived",
+        memory_revision=2,
+        status="pending",
+        available_at=datetime.now(timezone.utc) - timedelta(seconds=1),
+    ))
+    await db.commit()
+    lifecycle_calls = []
+
+    async def publish_lifecycle(row):
+        lifecycle_calls.append((row.operation, row.memory_revision))
+        return {"published": True, "reason": "published", "message_id": row.message_id}
+
+    monkeypatch.setattr(lifecycle_events, "publish_lifecycle_row", publish_lifecycle)
+    report = await source_events.retry_pending_source_events(db)
+
+    assert report["due"] == 2 and report["published"] == 2 and report["failed"] == 0
+    assert report["source_deleted"] == {"due": 1, "published": 1, "failed": 0}
+    assert report["lifecycle"] == {"due": 1, "published": 1, "failed": 0}
+    assert lifecycle_calls == [("archived", 2)]
+    # The fake deleted producer only saw the actual deleted row.
+    assert len(enabled.calls) == 1
+    deleted_row = await db.get(SourceEventOutbox, _message_id())
+    lifecycle_row = await db.get(SourceEventOutbox, lifecycle_id)
+    assert deleted_row.status == "published"
+    assert lifecycle_row.status == "published"

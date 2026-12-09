@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.routers import auth, onboarding, journey, chat, memories, mood, growth, personality, user, discovery, subscription, cron, reflection, reflection_prompts, share, analytics, bedtime, curriculum, v3
+from backend.routers import auth, onboarding, journey, chat, memories, mood, growth, personality, user, discovery, subscription, cron, reflection, reflection_prompts, share, analytics, bedtime, curriculum, v3, voice
 from backend.config import settings
 from backend.core.logging import get_logger, setup_logging
 from backend.core.middleware import TraceIdMiddleware, register_exception_handlers
@@ -106,6 +106,13 @@ async def _purge_sweep_once() -> int:
         await session.commit()
     if erasure["checked"]:
         logger.info("进程内 PostHog 擦除重试：%s", erasure)
+    from backend.services.source_events import retry_pending_source_events
+
+    async with SessionLocal() as session:
+        events = await retry_pending_source_events(session)
+        await session.commit()
+    if events["due"]:
+        logger.info("进程内 source/lifecycle outbox 补投：%s", events)
     return len(purged)
 
 
@@ -202,6 +209,8 @@ app.include_router(reflection_prompts.router, prefix="/api/v1", tags=["reflectio
 app.include_router(cron.router, prefix="/api/v1", tags=["cron"])
 app.include_router(share.router, prefix="/api/v1", tags=["share"])
 app.include_router(analytics.router, prefix="/api/v1", tags=["analytics"])
+# 语音 B / B04：multipart 上传 + qwen3-asr-flash 同步转写，不落持久存储。
+app.include_router(voice.router, prefix="/api/v1", tags=["voice"])
 # T3-03：洞察面的 BFF 代理。前缀与其余 17 个 router 同一口径（由 main 统一带），
 # tags 用 "v3" 登记这一面归属的批次面，契约表（contracts/endpoints.md）按 tag 分组读它。
 app.include_router(v3.router, prefix="/api/v1", tags=["v3"])

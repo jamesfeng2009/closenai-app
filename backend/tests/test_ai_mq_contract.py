@@ -643,12 +643,15 @@ def test_source_deleted_wire_constants_match_go() -> None:
     这里比的是**值**，不是名字：Go 把常量改成 `SourceDeletedConsumer` 而 Python 改成
     `EVENT_CONSUMER` 也能对得上，反过来两边各自改名而值漂了才是要拦的那种。
     """
-    consts = _go_string_consts(_read(SOURCE_DELETED_GO))
+    lifecycle_go = ROOT / "go-core" / "internal" / "messaging" / "inbound" / "source_lifecycle.go"
+    consts = _go_string_consts(_read(SOURCE_DELETED_GO) + "\n" + _read(lifecycle_go))
     for name, value in (
         ("SourceDeletedRoutingKey", contract.SOURCE_DELETED_ROUTING_KEY),
         ("SourceDeletedMessageType", contract.SOURCE_DELETED_MESSAGE_TYPE),
         ("SourceDeletedQueue", contract.SOURCE_DELETED_QUEUE),
         ("SourceDeletedConsumer", contract.SOURCE_DELETED_CONSUMER),
+        ("SourceLifecycleRoutingKey", contract.SOURCE_LIFECYCLE_ROUTING_KEY),
+        ("SourceLifecycleMessageType", contract.SOURCE_LIFECYCLE_MESSAGE_TYPE),
     ):
         assert consts[name] == value, f"{name}: Go={consts[name]!r} Python={value!r}"
     # 幂等名必须真的与候选面**不同**（正向证人：先把候选面那个串从对侧取出来）。
@@ -658,9 +661,10 @@ def test_source_deleted_wire_constants_match_go() -> None:
     )
     # 队列名与 exchange 也必须对得上拓扑（键写错＝投进没人绑定的队列，broker 直接扔）。
     routes = [r for r in _events_routes() if r[3] == "event"]
-    assert [(r[1], r[2]) for r in routes] == [
-        (contract.SOURCE_DELETED_ROUTING_KEY, contract.SOURCE_DELETED_QUEUE)
-    ], routes
+    assert {(r[1], r[2]) for r in routes} == {
+        (contract.SOURCE_DELETED_ROUTING_KEY, contract.SOURCE_DELETED_QUEUE),
+        (contract.SOURCE_LIFECYCLE_ROUTING_KEY, contract.SOURCE_DELETED_QUEUE),
+    }, routes
     assert routes[0][0] == topology.EXCHANGE_EVENTS
 
 
@@ -699,12 +703,17 @@ def test_source_deleted_entry_table_is_one_key_on_both_sides() -> None:
     src = _read(SOURCE_DELETED_GO)
     block = src[src.index("var EventEntries"):]
     block = block[: block.index("\n}")]
-    consts = _go_string_consts(src)
+    consts = _go_string_consts(src + "\n" + _read(
+        ROOT / "go-core" / "internal" / "messaging" / "inbound" / "source_lifecycle.go"
+    ))
     entries = dict(re.findall(r"^\t([A-Za-z]+):\s*(Entry[A-Za-z]+)", block, re.MULTILINE))
     assert entries, "EventEntries 一格都没解出来：那张表的写法变了，先修这条闸"
     keys = {consts[k] for k in entries}
-    assert keys == {contract.SOURCE_DELETED_ROUTING_KEY}, keys
-    assert set(entries.values()) == {"EntryInvalidateSource"}, entries
+    assert keys == {
+        contract.SOURCE_DELETED_ROUTING_KEY,
+        contract.SOURCE_LIFECYCLE_ROUTING_KEY,
+    }, keys
+    assert set(entries.values()) == {"EntryInvalidateSource", "EntryApplyMemoryLifecycle"}, entries
     # Python 侧的准入门面：能投的来源表只有一张（ADR-003），与命令面同一张开关。
     assert contract.SOURCE_DELETED_TABLE == "memories"
     assert contract.SOURCE_REF_TABLES["memories"] is True

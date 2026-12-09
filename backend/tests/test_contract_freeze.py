@@ -85,7 +85,7 @@ def test_openapi_baseline_is_current():
 
 
 def test_register_count_equals_decorator_count():
-    """N0 验收：清单条数 == 117 个 router 端点 + app 级路由。
+    """N0 验收：清单条数 == 124 个 router 端点 + app 级路由。
 
     97 → 99：W5 T5-01（2026-10-18）新增 GET/POST /user/consents 两条合规台账端点。
     99 → 104：T1-01（2026-10-18）新增 /user/export 申请·列表·状态·下载四条，
@@ -112,12 +112,18 @@ def test_register_count_equals_decorator_count():
     也不登记 Go 声明表；Ingress 侧由 `test_mood_analysis_stays_on_py_api` 钉住。
     118 → 119：P2 #28（2026-11-09）新增 POST /chat/messages/batch 一条离线补投端点
     （带 client_message_id 的幂等写入；前端 outbox 联网后靠它上传，故必须登记）。
+    119 → 121：Q6/Q10（2026-12-07）新增 PATCH /memories/{id}/usage 与
+    PATCH /memories/{id}/archive；均为用户态记忆控制，不新增独立洞察端点。
+    121 → 123：Q10（2026-12-08）新增 PATCH /memories/{id}/validity 与
+    GET /memories/changes（复合游标增量同步，墓碑不返回正文）。
+    123 → 124：语音 B / B04（2026-12-09）新增 POST /voice/transcribe
+    （multipart 上传 + qwen3-asr-flash 同步转写；不落持久存储）。
     """
     router_ops, app_ops = count_decorators()
-    assert router_ops == 119, f"router 端点计数变化：{router_ops}（登记表须同步 N/O 工时口径）"
+    assert router_ops == 124, f"router 端点计数变化：{router_ops}（登记表须同步 N/O 工时口径）"
     assert app_ops == 1, f"app 级路由应为 1（GET /health），实得 {app_ops}"
     rows = table_rows("## 五、端点登记表")
-    assert len(rows) == router_ops + app_ops == 120
+    assert len(rows) == router_ops + app_ops == 125
 
 
 def test_no_unregistered_or_stale_endpoint():

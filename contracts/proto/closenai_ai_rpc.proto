@@ -202,8 +202,11 @@ message StreamChatRequest {
   string language = 5;
   // ⚠️ **没有** conversation_id / history / mode / framework / personality / retrieval /
   // low_latency_mode。第一稿凭空造过这七个，现在按实测删净。为什么不需要：
-  //   · 会话历史与记忆上下文都在服务端就地取（`chat.py:102` `get_memory_context`、
-  //     `:108-114` 只往下传 user_input/message_type/language）；
+  //   · Q1（2026-12-07）起最近最多 8 条 reply user/assistant 历史由服务端按 user_id
+  //     读取，排除本轮消息；HTTP 用 prepare_chat_turn 返回的确切 ID，RPC 仅在最近
+  //     一条 reply 消息就是同文 user 行时排除它，绝不向更早的同文历史猜测。
+  //     历史窗口与记忆快照在 HTTP/RPC 共用组装函数；
+  //     仍禁止客户端传 history，R3b 必须保持同一规则；
   //   · 配额、AI 同意、用户消息落库都在进流之前由服务端做完（`:73` require_ai_consent、
   //     `:78-80` prepare_chat_turn）——那是权威态写入，本就不属于 RPC 入参。
   // 4000 字符上限仍由服务端按 `schemas.py:22` 判：R3 的 handler 要复用同一个 Pydantic 模型，

@@ -24,24 +24,24 @@
 
 | 位置 | 原文 | 风险类型 | 判定 | 改法 | 负责人 |
 |---|---|---|---|---|---|
-| `frontend/src/i18n/locales/en.ts:471` | It remembers what you choose to share | 绝对化记忆 | 保留 | KG-23 已改判的口径本体（限定在「你选择分享的」），`test_absolute_memory_claims.py:139` 逐字钉住，不许回退 | FE |
-| `frontend/src/i18n/locales/en.ts:473` | Each check-in and reflection you save adds to its picture of you | 绝对化记忆 | 保留 | 主语是「你保存下来的」，且同句给了删除出口，与真实能力一致 | FE |
-| `frontend/src/i18n/locales/en.ts:475` | AI finds patterns in your records — and flags them before you spiral | 无证据预测 | 改写 | 删掉 `before you spiral`（＝在你崩溃之前预警，是预测承诺，且我们没有任何前瞻性证据）。改成：AI 把你写过的东西里反复出现的模式回给你看 | FE+ARCH |
+| `frontend/src/i18n/locales/en.ts:515` | It remembers what you choose to share | 绝对化记忆 | 保留 | KG-23 已改判的口径本体（限定在「你选择分享的」），`test_absolute_memory_claims.py:139` 逐字钉住，不许回退 | FE |
+| `frontend/src/i18n/locales/en.ts:517` | Each check-in and reflection you save adds to its picture of you | 绝对化记忆 | 保留 | 主语是「你保存下来的」，且同句给了删除出口，与真实能力一致 | FE |
+| `frontend/src/i18n/locales/en.ts:519` | AI finds patterns in your records — and flags them before you spiral | 无证据预测 | 改写 | 删掉 `before you spiral`（＝在你崩溃之前预警，是预测承诺，且我们没有任何前瞻性证据）。改成：AI 把你写过的东西里反复出现的模式回给你看 | FE+ARCH |
 | `frontend/src/i18n/locales/en.ts:43` | What do you want ClosenAI to remember? | 绝对化记忆 | 保留 | 输入框占位符，问的是用户要记什么，不是能力承诺 | FE |
-| `frontend/src/i18n/locales/en.ts:111` | The AI is just getting to know you | 陪伴平台语言 | 改写 | L 等级描述写成了关系递进叙事（Baseline `:91`）。改成能力口径：目前只有几条你的记录可回看 | FE+ARCH |
-| `frontend/src/i18n/locales/en.ts:112` | The AI starts proactively following up with you | 陪伴平台语言 | 改写 | `proactively following up` 是拟人关系语。改成：到点会给你发一条与你记录相关的提醒（每日 1 条，见 §1.3 权益表） | FE+PLAT |
-| `frontend/src/i18n/locales/en.ts:113` | The AI references memories and discovers your patterns | 绝对化记忆 | 保留 | 说的是「引用你已有的记忆」，与 `insight_evidence` 回链实现一致 | BE |
-| `frontend/src/i18n/locales/en.ts:114` | The AI understands you deeply and grows with you | 陪伴平台语言 | 改写 | `understands you deeply` 是不可验证的心灵描写。改成：可回看的记录越多，能对照的时间跨度越长 | FE+ARCH |
-| `frontend/src/i18n/locales/en.ts:262` | Keep chatting with me — the more we talk, the better I understand you. | 陪伴平台语言 | 改写 | 第一人称关系号召＋理解度承诺。改成：你写得越多，回看时能对照的记录越完整 | FE |
-| `frontend/src/i18n/locales/en.ts:155` | discovered in 7 days | 无证据预测 | 改写 | 「7 天就能发现」是对时间的承诺，我们没有 7 天有效性的读数。改成：随着你的记录逐步成形 | FE+GROWTH |
-| `frontend/src/i18n/locales/en.ts:126` | Deleting your account permanently removes all data. | 绝对化记忆 | 改写 | 同文件 `:441` 写的是 24 小时内永久删除，两处口径不一致。统一成：注销后所有记录在 24 小时内永久删除且不可恢复 | PLAT+LEGAL |
-| `frontend/src/i18n/locales/en.ts:322` | Export everything you've recorded in ClosenAI | 绝对化记忆 | 保留 | `everything` 挂的是「你记录下来的」，属导出范围描述，不是记忆完备性承诺（KG-23 已定 this 口径） | FE |
-| `frontend/src/i18n/locales/en.ts:489` | 30 seconds. It only repeats back what you picked — it predicts nothing. | 无证据预测 | 保留 | 否定式承诺（明写不预测），是本次审计要的**正向证人**：全库保留这类句子 | FE |
-| `frontend/src/i18n/locales/en.ts:542` | not a prediction, just your own words | 无证据预测 | 保留 | 同上，洞察卡页脚的免责句，与 Baseline `:164` 一致 | FE |
-| `frontend/src/i18n/locales/en.ts:604` | Observation only · no predictions, no promises | 无证据预测 | 保留 | 反思流程末步的注脚，明写「只观察、不预测、不许诺」，与 Baseline `:164` 一致，属要长期保留的否定式承诺 | FE |
-| `frontend/src/i18n/locales/en.ts:369` | 16 Types | 陪伴平台语言 | 保留 | ASO/文案保守版已用 `16 Types` 替代 `MBTI`（注册商标风险归 KG-02），全站沿用这个写法 | CONTENT+LEGAL |
-| `frontend/src/i18n/locales/en.ts:417` | not for medical, legal, or financial decisions | 医疗边界 | 保留 | 非医疗免责声明本体，措辞不可弱化 | LEGAL |
-| `frontend/src/i18n/locales/en.ts:422` | AI content is for self-exploration and entertainment only | 医疗边界 | 改写 | 免责的后半句把产品降格成「娱乐」，与 §1.3 与商店口径冲突，也可能被读成「所以不用当真」。改成：AI 内容用于自我观察，不构成诊断或治疗 | LEGAL+ARCH |
+| `frontend/src/i18n/locales/en.ts:125` | The AI is just getting to know you | 陪伴平台语言 | 改写 | L 等级描述写成了关系递进叙事（Baseline `:91`）。改成能力口径：目前只有几条你的记录可回看 | FE+ARCH |
+| `frontend/src/i18n/locales/en.ts:126` | The AI starts proactively following up with you | 陪伴平台语言 | 改写 | `proactively following up` 是拟人关系语。改成：到点会给你发一条与你记录相关的提醒（每日 1 条，见 §1.3 权益表） | FE+PLAT |
+| `frontend/src/i18n/locales/en.ts:127` | The AI references memories and discovers your patterns | 绝对化记忆 | 保留 | 说的是「引用你已有的记忆」，与 `insight_evidence` 回链实现一致 | BE |
+| `frontend/src/i18n/locales/en.ts:128` | The AI understands you deeply and grows with you | 陪伴平台语言 | 改写 | `understands you deeply` 是不可验证的心灵描写。改成：可回看的记录越多，能对照的时间跨度越长 | FE+ARCH |
+| `frontend/src/i18n/locales/en.ts:276` | Keep chatting with me — the more we talk, the better I understand you. | 陪伴平台语言 | 改写 | 第一人称关系号召＋理解度承诺。改成：你写得越多，回看时能对照的记录越完整 | FE |
+| `frontend/src/i18n/locales/en.ts:169` | discovered in 7 days | 无证据预测 | 改写 | 「7 天就能发现」是对时间的承诺，我们没有 7 天有效性的读数。改成：随着你的记录逐步成形 | FE+GROWTH |
+| `frontend/src/i18n/locales/en.ts:140` | Deleting your account permanently removes all data. | 绝对化记忆 | 改写 | 同文件 `:441` 写的是 24 小时内永久删除，两处口径不一致。统一成：注销后所有记录在 24 小时内永久删除且不可恢复 | PLAT+LEGAL |
+| `frontend/src/i18n/locales/en.ts:336` | Export everything you've recorded in ClosenAI | 绝对化记忆 | 保留 | `everything` 挂的是「你记录下来的」，属导出范围描述，不是记忆完备性承诺（KG-23 已定 this 口径） | FE |
+| `frontend/src/i18n/locales/en.ts:533` | 30 seconds. It only repeats back what you picked — it predicts nothing. | 无证据预测 | 保留 | 否定式承诺（明写不预测），是本次审计要的**正向证人**：全库保留这类句子 | FE |
+| `frontend/src/i18n/locales/en.ts:586` | not a prediction, just your own words | 无证据预测 | 保留 | 同上，洞察卡页脚的免责句，与 Baseline `:164` 一致 | FE |
+| `frontend/src/i18n/locales/en.ts:648` | Observation only · no predictions, no promises | 无证据预测 | 保留 | 反思流程末步的注脚，明写「只观察、不预测、不许诺」，与 Baseline `:164` 一致，属要长期保留的否定式承诺 | FE |
+| `frontend/src/i18n/locales/en.ts:413` | 16 Types | 陪伴平台语言 | 保留 | ASO/文案保守版已用 `16 Types` 替代 `MBTI`（注册商标风险归 KG-02），全站沿用这个写法 | CONTENT+LEGAL |
+| `frontend/src/i18n/locales/en.ts:461` | not for medical, legal, or financial decisions | 医疗边界 | 保留 | 非医疗免责声明本体，措辞不可弱化 | LEGAL |
+| `frontend/src/i18n/locales/en.ts:466` | AI content is for self-exploration and entertainment only | 医疗边界 | 改写 | 免责的后半句把产品降格成「娱乐」，与 §1.3 与商店口径冲突，也可能被读成「所以不用当真」。改成：AI 内容用于自我观察，不构成诊断或治疗 | LEGAL+ARCH |
 | `backend/data/copy/en.json:421` | it remembers what you told it | 绝对化记忆 | 改写 | 分享卡**水印**，也是商店截图取景位置。缺「你选择」限定，与 App 内 `:471` 不同口径。改成：it remembers what you chose to share | BE+CONTENT |
 | `backend/data/copy/en.json:57` | Predictive insights | 无证据预测 | 改写 | L4 权益名直接叫「预测性洞察」，撞 Baseline `:164`（无稳定证据的预测性洞察不做）。改成：Evidence-backed insights | BE+CONTENT |
 | `backend/data/copy/en.json:97` | Next week forecast | 无证据预测 | 改写 | `forecast` 是预报语。改成：Next week, from your own commitments | BE |

@@ -226,45 +226,37 @@ def test_weighted_rank_permutes_but_never_changes_membership():
     assert len(out) == len(rows)
 
 
-async def test_weighted_rank_keeps_revert_call_sequence(
+async def test_weighted_rank_never_reverts_on_read(
     db, make_user, stub_semantic_search, monkeypatch
 ):
-    """副作用不变量：revert 的调用序列在两种模式下必须逐字相同（重排在回归循环之后）。"""
+    """Q3 替代旧守卫：无论距离/加权模式，读路径都不得调用版本写操作。"""
     await make_user()
-    calls = []
 
-    async def fake_record_version(_db, user_id, memory_id, transition_type, reason=None, **_kw):
-        calls.append((user_id, memory_id, transition_type))
+    async def forbidden_record_version(*args, **kwargs):
+        raise AssertionError("memory retrieval must be read-only")
 
-    monkeypatch.setattr(memory_service, "record_version", fake_record_version)
+    monkeypatch.setattr(memory_service, "record_version", forbidden_record_version)
     stub_semantic_search["rows"] = [
         _row(1, similarity=0.87, conviction=0.10, age_days=400),
         _row(2, similarity=0.86, conviction=0.95, status="superseded", superseded_by="m9"),
         _row(3, similarity=0.85, conviction=0.95, status="superseded", superseded_by="m8"),
     ]
-    # 两条 superseded 都 > 0.80 ⇒ 各触发一次 revert；m1 距离最近但低信念又老，
-    # 正是「weighted 该把它挪后、但不该影响 revert 序列」的那一格。
     monkeypatch.setattr(settings, "memory_inject_rank", "distance")
     out_distance = await memory_service.get_memory_context(
         db, "u1", "我现在的想法", limit=3, include_superseded=True
     )
-    seq_distance = list(calls)
-    assert [c[1] for c in seq_distance] == ["m9", "m8"]
     assert _ids(out_distance) == ["m1", "m2", "m3"]
 
-    calls.clear()
     monkeypatch.setattr(settings, "memory_inject_rank", "weighted")
     out_weighted = await memory_service.get_memory_context(
         db, "u1", "我现在的想法", limit=3, include_superseded=True
     )
-    assert calls == seq_distance, "加权模式不得改变 revert 的调用序列"
-    # 位次确实变了（m2/m3 的高 conviction + 新近把 m1 的低 conviction 挤下去）
     assert _ids(out_weighted) != _ids(out_distance)
     assert sorted(_ids(out_weighted)) == sorted(_ids(out_distance))
-    # 回归标注跟着各自的行走，不因重排而错位
     assert {r.id: r.regressed for r in out_weighted} == {
         r.id: r.regressed for r in out_distance
     }
+    assert all(r.regressed is False for r in out_weighted)
 
 
 # ── 边界：没接的地方必须没接 ──────────────────────────────────
@@ -273,10 +265,12 @@ async def test_weighted_rank_keeps_revert_call_sequence(
 def test_semantic_search_sql_order_by_is_still_pure_distance():
     """SQL 侧源码闸：加权未标定前不许进 ORDER BY，谁改进 SQL 谁先红。"""
     start = REPO_SRC.index("async def semantic_search")
-    body = REPO_SRC[start : REPO_SRC.index("async def version_out")]
+    body = REPO_SRC[start : REPO_SRC.index("async def lexical_candidates")]
     assert "ORDER BY embedding <=> CAST(:q AS halfvec)" in body
+    # created_at 只允许出现在 Q7 的时间过滤表达式，不得进入 ORDER BY 排序。
+    order_clause = body[body.index("ORDER BY"):body.index("LIMIT :limit")]
     for banned in ("conviction", "created_at", "exp(", "half_life", "memory_inject"):
-        assert banned not in body, f"检索 SQL 里出现了未标定的排序项：{banned}"
+        assert banned not in order_clause, f"排序里出现了未标定的加权项：{banned}"
 
 
 def test_public_search_path_is_not_reordered():

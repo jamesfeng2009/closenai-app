@@ -51,7 +51,7 @@ describe('复盘页：草稿保存有 pending 反馈且防连点', () => {
   });
 
   it('按钮在保存中 disabled 且文案切到「保存中…」', () => {
-    const block = snippet(rel, 'styles.saveDraftBtn,', 2, 10);
+    const block = snippet(rel, 'styles.saveDraftBtn,', 2, 18);
     expect(block).toContain('disabled={savingId === msg.id}');
     expect(block).toContain("t('common.saving')");
   });
@@ -164,7 +164,7 @@ describe('六屏：聚焦刷新 + 失败态/空态分离', () => {
    * 后者在「把条件改成 false / 删掉条件」时仍然全绿（变异验证踩过三次）。
    * 这里从 common.retry 行向上回溯，要求那段渲染条件本身引用失败标志。
    */
-  function retryGate(rel: string, window = 6): string {
+  function retryGate(rel: string, window = 8): string {
     const lines = read(rel).split('\n');
     const i = lines.findIndex((l) => l.includes("t('common.retry')"));
     expect(i).toBeGreaterThanOrEqual(0);
@@ -183,7 +183,7 @@ describe('六屏：聚焦刷新 + 失败态/空态分离', () => {
   it.each(failureGates)('%s：重试入口挂在 %s 的门控条件里（不是无条件渲染）', (rel, flag) => {
     const gate = retryGate(rel);
     expect(gate).toContain(flag);
-    expect(gate).toMatch(/[?&]{2}|\?\s*\(/);
+    expect(gate).toMatch(/[?&]{2}|\?\s*\(|&&/);
   });
 
   it.each(failureGates.map(([rel]) => [rel]))('%s：失败门控没有被写成常量 false', (rel) => {

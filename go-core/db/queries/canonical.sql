@@ -12,6 +12,23 @@ FROM personal_facts
 WHERE user_id = $1 AND personal_model_id = $2 AND status = 'active'
 ORDER BY last_observed_at DESC NULLS LAST, created_at DESC;
 
+-- Q10 injection eligibility. This is deliberately separate from the audit/read
+-- query above: NULL validity means unknown (not expired), valid_to is exclusive,
+-- and an empty scope means a general chat where only global facts are eligible.
+-- scope_id is stored for future narrower contexts but intentionally not used by
+-- the current gate, matching the legacy memory retrieval predicate.
+-- name: ListInjectableFacts :many
+SELECT id, subject_key, predicate, object_value, origin, confidence,
+       first_observed_at, last_observed_at, confirmed_at, model_version,
+       valid_from, valid_to, scope_type, scope_id
+FROM personal_facts
+WHERE user_id = $1 AND personal_model_id = $2 AND status = 'active'
+  AND (valid_from IS NULL OR valid_from <= sqlc.arg(at)::timestamptz)
+  AND (valid_to IS NULL OR valid_to > sqlc.arg(at)::timestamptz)
+  AND (scope_type = 'global'
+       OR (sqlc.arg(scope_type)::varchar <> '' AND scope_type = sqlc.arg(scope_type)))
+ORDER BY last_observed_at DESC NULLS LAST, created_at DESC;
+
 -- ── §37-2「为何相信」：Fact → Evidence → SourceRecord（02 §37 原链路）─────────
 -- name: ListEvidenceForFact :many
 SELECT e.id, e.evidence_type, e.role, e.strength, e.observation, e.excerpt,

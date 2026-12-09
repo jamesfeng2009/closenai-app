@@ -8,6 +8,9 @@ uvicorn[standard]>=0.27.0
 # 数据验证
 pydantic>=2.6.0
 pydantic-settings>=2.1.0
+# multipart 上传（语音 B / B04-2 的 POST /voice/transcribe）：FastAPI 缺它会在注册
+# File()/Form() 路由时直接 RuntimeError，不是运行时才报错——必须进镜像装包清单。
+python-multipart>=0.0.20
 
 # 数据库（SQLAlchemy + psycopg3 + Alembic）
 # 注：不用 asyncpg（本机 macOS/miniconda SSL 兼容问题），改用 psycopg3

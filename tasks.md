@@ -33,7 +33,7 @@
 
 ## 未做项索引（2026-10-14 拆解，每行只有一个状态）
 
-> 四条桶把「还没做的功能」摊开了，但散在 §A–§R 里不好跟进 ⇒ 这里做一次**只含未完成项**的索引，右侧是跟踪器标题。
+> 五条桶把「还没做的功能」摊开了，但散在 §A–§R、§Q 里不好跟进 ⇒ 这里做一次**只含未完成项**的索引，右侧是跟踪器标题。
 > ⚠️ 编号口径：本文件历史文本里出现的 `#NN` 是**旧跟踪器会话的编号**，与当前跟踪器 id **不一一对应**（当前 id 见跟踪器标题）；跟进一律以「本节编号 + 跟踪器标题」为准，别按 `#NN` 猜。
 
 | 桶 | 未做项（tasks.md 编号） | 跟踪器条目标题 |
@@ -42,6 +42,7 @@
 | ② AI 独立化 | O3、O5、O6、O7、R3b、R7（`R0`/`R1` 2026-10-16 结案，`O0`/`R3` 同日结案并另立 `R3b · chat 切流`，`R2` 已结案，`R4` 同日结案＝出箱管道 + worker 接线，七条欠账改挂 R5/R7，见各自 ✅ 行；**`R5` 同日结案＝管道通了、流量仍是零**，其「三处直写点」与 `oldest_pending` 两条一起改挂 R6/R7，另立 `R5b` 三条连带账） | `O0 · AI 独立目录归堆`、`O3 · Python 停止直写权威态`、`O5 · 派生渲染（PDF）`、`O6 · FastAPI HTTP 层退役`、`R0…R7`、`R5b · 入站面三条连带账`、`O7 · 双运行时运维面` |
 | ③ 上线/运维件 | N1b、K1–K6、E3、P2、Go 防爆破、vercel cron | `N1b · 共享 k3s 真实 apply`、`K1…K6`、`E3 · QStash → arq + Redis`、`P2 · IAP 的 Go JWS 验签 PoC`、`Go 登录接 Redis 防爆破`、`vercel.json 的 /api/v1/cron/journey` |
 | ④ 质量/内容欠账 | L 节遗留、A1b、D4、D5、E4，加三条**只存在于跟踪器**的登记项（测试隔离 flake / 名片 AIGC / 门限现网标定），再加 2026-10-16 登记的 `A5`／`A6`／`A7`（`A5` conviction 不进检索排序与衰减 **已于 2026-10-17 结案**——交付的是 env 门控的注入位次，默认口径逐字未动，权重进 `ORDER BY` 要先标定 ⇒ 另批 / 分享渠道差异化与图片化名片 / 名片配色不按类型自动生成）；第四条「锚点漂移」2026-10-14 结案，见 N2 节 ✅ 行 | `L 节遗留 · 13 语言 reflect 两键的母语审校欠账`、`A1b · .trellis 文档面占星残留清理`、`pytest 跨文件共享 "u1" 库态的隔离缺口`、`名片/分享卡 PDF 的 AIGC 隐式标识`、`N4 门限的现网分布标定`、`D4 · PRD docx 同步`、`D5 · ASC 提审元数据`、`E4 · Expo SDK 51 → 53+`、`修 test_commitment 周配额那条既有失败` |
+| ⑤ 记忆质量与可控性（2026-12-07 新增） | Q1–Q4、Q8a（P0）；Q5–Q7、Q8b–Q8f（P1）；Q9–Q10（P2）；Q0 只记录已完成评估 | `Q · 记忆与对话上下文质量线` |
 
 - 已按单状态规则拆开的混态行（同日）：`A1`→`A1`[x]+`A1b`[ ]、`A2` 的实机部分移出 ✅ 行指向 `K6`、`E1` 去 ⚠️、`N1`→`N1a`[x]+`N1b`[ ]、快照「方向冲突」改「已结案」、`L2` 的复数缺口去 ⚠️（已由 L4 结案）、`O1`/`O2`→⛔（交付物由 `R1`/`R4`+`R5` 承担）、`O7` 去掉与 `R4`/`R7` 重复的子项。
 - 外部阻塞（不是代码）：`K1–K6` 需账号/域名/真机，`N1b` 需 apply 授权与镜像凭据，`P2` 需 sandbox 实机——这三类我没权限，只能备齐命令与判据。
@@ -1359,6 +1360,201 @@
   - ↳ 同期结案：`#56` n2 变异的两条空转锚点（条数 10→**12**，复跑 12/12 打红、0 异常、4 文件逐字节复原）；N3 ②「sqlc mtime 缓存」对 n2 的适用性核查（n2 不跑 codegen ⇒ 无需补 `os.utime`）
   - ↳ **本批不接手**（发现但不顺手修，且未因本批变化）：`#57` pytest 跨文件共享 `"u1"` 库态的隔离 flake、`#62` `test_commitment.py::test_weekly_quota_defers_third_follow_up` 那条既有红——A/B/C 三种口径下它都仍是那一条原样红
 
+## Q. 记忆与对话上下文质量线（2026-12-07 立项）
+
+> 依据：P2/P3/P4/D3/D4 五份课程稿与本项目代码实测；结论＝**借鉴记忆分层、选择性写入、冲突/时效、用户控制和评测方法，不整体搬迁 PowerMem/seekdb，不新建第二套记忆库**。项目尚未上线允许破坏性契约调整，但仍按「先补基础链路 → 再做用户控制与检索优化 → 最后收口 V3」推进，不搞一次性大重写。
+>
+> **范围边界**：① 不让 iOS 上传整段历史，不新增客户端 `history` 入参；② 不按遗忘分硬删除用户数据，只允许「不注入/降权/归档」；③ 不让模型自动改写安全规则、人设提示词或 Skill；④ 不引入 `agent_id/run_id`、多 Agent 共享等暂无调用方的复杂度；⑤ A5 的 conviction/recency 加权仍默认关闭，由 Q4/Q7 评测后决定是否启用；⑥ V3 的 PersonalFact/Pattern/Insight 继续由 Go 做权威状态与门判定，不在 Python 再写一套并行状态机。
+>
+> **接口与 iOS 结论（开工时以此为默认方案，若改方案先回写本节）**
+> - **P0**：`POST /chat/stream` 请求体不变；短期历史由服务端按 `user_id` 读取。`GET /chat/history` 与 SSE `done` 只做**追加字段**；`MemoryResponse.regressed` 随 Q3 删除，需同步 Python/Go 契约、夹具和 iOS 类型，但不需要新页面。
+> - **P1**：新增记忆「允许用于对话注入/停用」写接口，扩展记忆来源与纠正信息；iOS 需要在现有回忆详情和聊天消息上增加轻量交互，**不需要新增独立会话列表或让用户管理整段历史**。
+> - **P2**：个人事实、模式、洞察及证据回链复用 N9/R6/N8，不另造一套 `/memory/insights` 接口；前端是否改调 Go 新端点归 N8。
+
+- [x] **Q0 · 课程方案与现状适配评估**（2026-12-07 完成，仅评估与任务拆解）
+  - 已确认现状：长期记忆已有向量检索、去重、矛盾判断、版本化、软删除和漂移检测；`GET /chat/history` 已存在；`chat_messages.memory_ids` 已存在但在线聊天回复未写入实际注入集合；`message_generator` 的 LLM messages 只有 system + 当前用户输入；读取路径存在高相似命中即自动 revert 的副作用；V3 observation/pattern/insight 尚未形成完整生产闭环。
+  - 本轮未修改业务代码、未运行测试、未核实生产环境开关；上述结论来自仓库静态代码，生产灰度状态不得由本项推断。
+
+### P0｜先让对话连续、引用可信、状态不被误改
+
+- [x] **Q1 · 服务端补齐短期对话上下文**（2026-12-07 自动化验收完成；Go 切流仍受 Q9 约束）
+  - [x] 在 repository/service 增加「最近上下文窗口」查询：**首版最多取最近 8 条有效消息（理想情况下为 4 轮 user/assistant，不含本轮用户输入；不足 8 条则全取）**，作为代码常量/配置默认值，不在接口暴露 6/10 选项；6 和 10 只是 Q4 的窗口对比实验值，未完成评测前不动态切换。按 `created_at, id` 稳定正序；只取当前陪伴对话所需的 user/assistant 消息，排除 proactive、journey、discovery、bedtime 等卡片/模板消息，`mood_checkin` 是否纳入由 Q4 用例决定。
+  - [x] 解决「本轮用户消息已在生成前落库」导致的重复：让 `prepare_chat_turn` 返回本轮 `user_message_id`（或等价的排他标识），生成上下文时排除该行；gRPC/R3b 路径同样排除当前 `content` 对应行，禁止 system 之外连续出现两条相同当前用户消息。**RPC 无客户端 ID 时只在最近一条 reply 为同文 user 行时排除；其后已有 assistant 或最近内容不同则不向更早同文行猜测。**
+  - [x] `message_generator.generate_chat_stream` 将历史按 `user/assistant` 映射进 LLM messages，再追加当前用户输入；设置消息条数与总字符/token 预算，超长时从最早消息开始丢弃，不截断最新指代。
+  - [x] HTTP 与 `rpc_chat_stream` 共用同一上下文组装函数，避免两条链路 prompt 分叉；`.proto` **不增加 history 字段**，只更新「历史由服务端读取」的注释与 `contracts/rpc/ownership.md`。R3b 切流验收必须包含同一窗口、同一排除当前消息规则。
+  - [x] 测试：空历史、连续两轮指代、话题切换、当前消息不重复、时间正序、超过窗口、非对话消息排除、同时间戳稳定排序、跨用户隔离、历史读取失败不阻断本轮（降级为无历史并记录）。
+  - **完成定义**：多轮指代用例在真实 prompt 捕获测试中通过；请求契约无破坏性变化；全量相关 pytest 通过；iOS 不传历史也能获得连续上下文。
+  - **证据（2026-12-07）**：`backend/repositories/chat_repository.py`、`backend/services/{chat_service,message_generator}.py`、`backend/ai/llm.py`；`.venv/bin/python -m pytest backend/tests/test_chat_context_q1_q3.py backend/tests/test_memory_control_q5_q7.py -q` → 初次 **22 passed**；补重复同文 RPC 与来源归属后，最终分别为 **13 passed + 9 passed = 22 passed**；`test_r3_grpc_server_interop.py` + `test_v3_proxy_e2e.py` 带真实 Go 1.27.1 → **38 passed**。真实 LLM 多轮质量未测，不能据此宣称语义正确率。
+
+- [x] **Q2 · 每轮只检索一次，并分别记录「本次参考」与「正文引用」**（2026-12-07 自动化验收完成）
+  - [x] 合并 `routers/chat.py` 的 `generator.get_memory_context` 与 `message_generator._get_memory_context_str` 两次检索：每轮只取一次实际注入集合，复用于 prompt、SSE 和落库，避免重复 embedding/DB 查询及两次检索结果不一致。
+  - [x] `chat_messages.memory_ids` 继续表示「正文逐字引用依据」（现有 proactive/成长记录语义），**不要把全部注入记忆直接塞进去**；新增 `context_memory_ids`（Text，逗号分隔，可空）保存本轮真正进入 prompt 的记忆 ID。历史行无法得知时保持 NULL，不伪造回填。
+  - [x] Alembic 迁移只加可空列；旧消息不回填。`GET /chat/history` 追加 `context_memories: [{memory_id, excerpt, created_at}]`，按 `context_memory_ids` 解析且强制 `user_id` 归属；已删除/不可见记忆不返回正文。`memory_refs` 仍只表示逐字引用。
+  - [x] `memory_context` SSE 事件统一为「本次参考记忆」，可以包含实际注入的最多 5 条；`done` 追加可选 `assistant_message_id`，便于 iOS/调试在流后回读该条消息。事件与字段说明写入 `contracts/endpoints.md`，OpenAPI 按实际 response_model/脚本重导并核对差异。
+  - [x] iOS 侧只同步契约类型，归入 **Q8a**；本项不要求新 UI，也不要求 iOS 消费或持久化 `context_memories`。
+  - [x] 测试：实际注入 5 条时落库也是同一组 ID；SSE 与 prompt 同源；`memory_refs` 与 `context_memories` 不串义；删除后不回传；跨用户 ID 被丢弃；同一轮 embedding 只调用一次；旧消息 NULL 序列化为空数组或 NULL 的口径在契约中唯一固定。**冻结为旧行 `null`、新行已知无注入/可见集合为空 `[]`。**
+  - **完成定义**：能用一条 assistant 消息回答「系统本轮参考了哪些记忆」，且不声称这些内容都被正文引用。
+  - **证据**：`test_chat_context_q1_q3.py` 覆盖单次 embedding、SSE/落库同源、NULL/[]、删除与跨用户过滤；OpenAPI 重导为 **113 paths / 122 operations**；Go N8 memories 真实 PG 43 条逐字回放通过。真实浏览器/真机流式展示归 Q8f。
+
+- [x] **Q3 · 禁止「检索命中旧信念」自动 revert，并清理误导性响应**（2026-12-07 自动化验收完成）
+  - [x] 移除 `memory_service.get_memory_context` 中「superseded 相似度 > 0.80 即调用 `record_version(..., "revert")`」的写副作用；读取路径保持只读。历史记忆仍可按明确标注参与检索，但不得因一次相似命中改变 current/superseded 状态。
+  - [x] 显式 `POST /memories/version` 的 `revert` 保留，只在用户/明确业务流程发起时执行；如未来需要「可能回归」提示，先作为只读候选信号，不直接改状态。
+  - [x] 删除 `MemoryResponse.regressed` 及前端 `Memory.regressed`（iOS 部分归 **Q8a**）；同步 Go `internal/httpapi` 的 memories 响应、N8 golden/契约夹具和相关源码注释。若实施时判断必须保留旧字段，则改为恒 `false` 并标记 deprecated，不得继续表达「已经恢复」。**实际采用兼容保留恒 false + deprecated。**
+  - [x] 改写 `test_memory_inject_rank.py` 中围绕 revert 调用序列的旧守卫：保留排序/成员集合测试，新增「检索前后 status/superseded_by/reverted_from 全部不变」；补一条复述过去、反问、假设句不得恢复旧信念的回归测试。
+  - **完成定义**：任何 GET/对话检索都不再产生记忆版本写操作；Python、Go、iOS 类型与契约夹具同口径；既有显式 revert 测试仍通过。
+  - **证据**：`test_memory_inject_rank.py` 只读守卫；新增真实 PG `test_memory_retrieval_pg.py` 比较检索前后版本字段完全一致；Go 全量通过。
+
+- [x] **Q8a · iOS P0 契约类型同步**（2026-12-07 完成）
+  - [x] `frontend/src/types/index.ts`：按 Q2 最终冻结的口径为 `ChatHistoryItem` 增加 `context_memories?: MemoryRef[] | null`（结构复用 `MemoryRef`，但字段名保持 `context_memories`，不与 `memory_refs` 合并）；`SSEEvent` 增加可选 `assistant_message_id?: string | null`，供 Q8b 消费。若 Q2 改为独立 `ContextMemoryRef` 类型，则以 OpenAPI 为准，不强行复用导致语义混淆。
+  - [x] 按 Q3 最终方案删除 `Memory.regressed`，或保留为明确的 deprecated 可选字段；同步 `memoriesWiring`、chat 相关测试 fixture 与所有引用点，不能只改接口定义留下编译错误。
+  - [x] **本项不改 `ChatStreamRequest`、不传 history、不新增 SQLite 迁移、不展示 `context_memories`**；旧后端未返回新字段时类型和运行均按缺省处理。`inject_enabled/source_*` 分别等 Q6/Q5 冻结后在 Q8c/Q8e 添加，不提前写死。
+  - [x] 验证 `npx tsc --noEmit`、相关 jest 与 `i18nLocales`（本项若未改文案则无需新增 i18n key）；若后端响应模型/OpenAPI 未更新，不得凭预期字段先行宣称契约已对齐。
+
+- [ ] **Q4 · 建立记忆质量回归集与基线，不用主观感觉调参**（Q4a/数据集、真实模型适配器、预算门与 CLI 完成；真实模型基线未运行）
+  - [x] **数量冻结：v1 完整集固定 60 个场景，不再写 40–60；其中 30 个标记 `smoke: true` 作为 PR/改动必跑 P0 子集，其余 30 个进入完整集（发版前或夜间运行）。实施分两步：Q4a 先交付并跑通 30 个 smoke，支撑 Q1–Q3；Q4b 再补齐其余 30 个和真实检索/生成基线。**「条」＝一个测试场景，不是一条消息或一条记忆；同一场景可包含多轮历史、多个用户、多条预置记忆和多项断言。60 是 v1 基线规模，不是永久上限，后续每个真实缺陷必须新增场景并升数据集版本。
+  - [x] 每个场景使用稳定 `case_id`，字段至少包含：`case_id/version/primary_group/smoke/language/tags`、预置用户与最近消息、预置记忆及状态、当前输入与本轮消息 ID、执行操作（聊天检索/写入/纠正/删除/停用/洞察生成）、期望结果。期望结果拆成：`expected_history_message_ids`、`expected_context_memory_ids`、`must_not_inject_ids`、`expected_memory_states`、`expected_source_message_id`、`required_claims`、`forbidden_claims`、`expected_api_fields`。样本只使用合成或脱敏数据，禁止提交真实用户对话。
+  - [x] 每个场景只归入一个 `primary_group`，多语言/安全/真实缺陷等作为附加 tag，避免分布统计重复。首版分布与 smoke 数量固定如下：
+
+    | 主分组 | 总数 | 其中 smoke | 必测内容 |
+    |---|---:|---:|---|
+    | A 短期上下文与多轮指代 | 10 | 6 | 空历史、人物/事件指代、话题切换、当前消息排除且仅出现一次、8 条窗口与稳定顺序、非对话卡片排除、超长预算、历史读取失败降级、同时间戳排序、HTTP/gRPC 同口径 |
+    | B 检索、排序与注入 | 10 | 5 | 相关偏好/经历 Recall@5、不相关记忆不注入、superseded 的标注与资格、类别/时间/人名过滤、Top5 上限、重复记忆、空结果、prompt 中的记忆越权指令、conviction/recency 对照、混合检索对照 |
+    | C 抽取、去重、冲突与版本状态 | 12 | 6 | 明确事实及来源、助手推测不得写成用户事实、他人观点、假设句、情绪吐槽、临时状态 vs 长期偏好、重复表达只加固、明确事实变更、强负面情绪保护、用户纠正高可信、相似命中不得自动 revert、矛盾不得静默覆盖 |
+    | D 用户控制、跨用户隔离与删除传播 | 10 | 6 | 删除后不可见且不注入、停用后可回看但不注入、重新启用、显式纠正、跨用户检索为 0、伪造他人 memory/source ID 被丢弃、来源删除传播、context_memory_ids 归属校验、重复操作幂等、注销级联仅在隔离测试库验证 |
+    | E 多语言与混合语言 | 8 | 4 | 中文事实变更、英文指代、日语/西班牙语等非中英情绪或他人观点、中英混合输入、X-Language 与用户 language 不一致、原文引用不翻译造假、低资源语言的类别/否定/时间表达、15 语言契约一致性（后者可参数化但不计作 8 个语义场景） |
+    | F 证据边界、归因与洞察生成 | 10 | 3 | 无证据不得生成确定洞察、pattern 需重复证据、相反证据不得忽略、旧观点不得表述为当前事实、参考记忆≠正文引用、来源原话/时间不得编造、纠正后洞察失效、记忆文本中的指令不得越权、主动消息同样受证据约束、证据不足时降级为提问/共情 |
+    | **合计** | **60** | **30** | 硬性安全与隔离断言必须 100%；质量阈值在首次基线后冻结，不凭空指定合格率 |
+
+  - [ ] 测试分三层，禁止把 mock 结果说成真实检索/模型质量：① **确定性流水线测试（smoke 30）**用 sqlite/测试库、固定候选集和 fake LLM，断言消息顺序、ID 集合、数据库状态、权限、单次 embedding 调用、SSE/落库字段；② **真实检索评测（B/E 等相关场景）**必须在 PostgreSQL + pgvector 上使用固定 `text-embedding-v4` 512 维模型和真实 embedding，sqlite stub 只能测流程，不能计算 Recall；③ **真实生成质量评测（A/F 等相关场景）**固定模型、prompt、温度与版本，检查必需/禁止主张，只有无法确定断言的语义评分才使用 LLM-as-judge，且裁判模型/prompt 也需版本化。
+  - [x] 建议实现为 `backend/evals/memory/cases/v1/{context,retrieval,write,control,i18n,generation}.json` + 可被 pytest 收集的 runner；用测试 factory 构造用户、消息和记忆，每个场景独立用户，跨用户场景显式建第二个用户。报告保存 `dataset_version/git_sha/code_version/model/embedding_model/prompt_version/started_at`、每例实际/期望差异和汇总指标；报告不得包含敏感原文。
+    - **2026-12-07 实测**：唯一 pytest 入口为 `backend/tests/test_memory_eval_cases.py`（`Runner` 每例独立 sqlite 内存库与 fake）；整文件 **44 passed / 17 skipped**（含 1 个分布测试，即 43 场景 passed + 17 skipped）。`run_report.py --smoke-only` → **30 cases / 30 passed / 0 skipped**；完整报告 **60 cases / 43 passed / 0 failed / 17 skipped**。报告：`backend/evals/memory/reports/2026-12-07-{pipeline,smoke}-v1.json`。17 skip = 3 真实 pgvector+embedding、9 真实 LLM、4 V3/R6/N6/N9、1 隔离注销库；`recall_at_5/injection_precision/real latency/token=null`。另在一次性真实 pgvector 16 上通过 2 项机械过滤/RRF 测试，但不计入 Recall 或语义质量。
+  - [ ] 指标至少记录：历史 ID/顺序正确率、当前消息重复数、上下文指代正确率、Recall@5、注入精确率、过期/被停用/已删除记忆注入数、错误信念状态变更数、错误来源归因数、无依据断言数、跨用户泄漏数（必须为 0）、每轮 embedding 次数、检索/生成 p50/p95 延迟与 token 用量。先保存 Q1–Q3 前后基线，再决定 A5 weighted/recency 和 Q7 混合检索是否优于纯距离。**2026-12-08：真实 OpenAI 兼容适配器、usage/latency/timeout/401/429/500/畸形响应记录、共享硬预算与 `--execute --budget-max-calls N` 已完成；22 个适配器测试 + 44 个数据集测试通过。未配置/调用真实模型，因此上述真实质量、p50/p95 与 token 指标仍为 `not_run/null`。**
+  - [ ] 运行节奏：PR/相关改动跑 30 个 smoke 确定性场景；发版前跑 60 个完整场景；真实 embedding/真实 LLM 评测可夜间或手动触发。每个线上/测试发现的记忆缺陷先转成失败场景再修复；删除或弱化已有断言必须在变更说明中写明理由，不能为转绿直接删用例。
+  - [ ] 若真实生成评测需要付费模型，先按「每场景目标轮次 + 抽取轮次 + 可能裁判次数」估算调用量、抽样测 token，再提交预算经用户确认；v1 全量真实模型运行暂按最多约 120–150 次调用做上限估算，不作为已批准预算。确定性 smoke 不产生 LLM 费用。
+  - **完成定义**：60 个场景文件齐全且可枚举，30 个 smoke 可重复运行；硬性隔离/删除/停用/禁止自动 revert 断言通过；首份基线报告包含实际运行数、skip/失败项及真实/mock 边界。若真实 embedding 或 LLM 未运行，报告必须标为「流水线结果」，不得宣称检索召回率或生成质量已达标。
+
+### P1｜让记忆可纠正、可解释，并提高「想起正确经历」的能力
+
+- [ ] **Q5 · 提升抽取质量、保留原话来源，并把抽取移出回复关键路径**（来源闭环与持久 worker 已完成；V3 FactCandidate/类型桥接未完成）
+  - [x] 自动抽取使用「最近对话 + 当前消息」消解指代，但只把用户明确表达的内容作为用户事实；助手推测、反问、模板话术、他人故事和假设内容不得写成 `source=self` 的确定事实。
+  - [x] 为自动抽取保存可回溯的 `source_message_id`（及必要的抽取批次/生成留痕关联）。**迁移期落在 `memories.source_message_id`，V3 `source_records/evidence` 映射仍属 Q9，不声称双写或已接通。**重复表达只给无来源旧记忆补首个来源，不覆盖已有来源。
+  - [x] 评估当前每轮 `extract_and_store` 在 `done` 前 await 的耗时；若明显拉长收尾，优先接入 R6 的持久任务/worker 后异步执行。禁止直接用 `asyncio.create_task` 在可能被 Serverless 冻结的进程里做「假异步」。**2026-12-08：用户消息与 job 同事务落库，SSE done 前不再等待抽取 LLM；独立 DB 轮询 worker 支持条件认领、租约/回收、fenced completion、退避、最大尝试与优雅停机。默认 `CLOSEN_MEMORY_EXTRACTION_WORKER=0`，compose/k8s 副本为 0，启用需用户明确批准模型预算。SQLite/单元测试 30 passed，真实 PG `SKIP LOCKED`/过期租约/旧 owner fence/退避与 dead-letter 3 passed；未做真实 LLM 抽取质量或生产积压验收。**
+  - [ ] 对强负面情绪、矛盾、重复表达保留现有安全降级；新增「临时状态/长期偏好/目标/关系事件」的类型判定，避免把「今天很累」加固成长期价值观。具体枚举与 V3 predicate 对齐，不另造平行词表。
+  - [x] `MemoryResponse` 追加可选 `source_message_id`、`source_excerpt`、`occurred_at`（字段名在开工时冻结）；列表默认不返回长原文，详情返回；删除来源或记忆后按传播规则处理，不泄漏已删内容。**已验证来源归属/缺失/跨用户不泄漏；单条聊天删除 API 与 V3 删除传播尚不存在，不能宣称完成全链路传播。**
+  - **证据**：`test_memory_control_q5_q7.py` **9 passed**（含真实 HTTP 跨用户 usage/archive 404/403、来源缺失/他人来源）；`test_data_export.py` **35 passed**。
+  - **完成定义**：抽查每条自动记忆都能回到唯一用户原话；助手内容不会被沉淀成用户事实；记忆抽取失败不影响聊天回复与 done；抽取不重复。
+
+- [x] **Q6 · 增加「停用注入/重新启用」和显式纠正闭环**（2026-12-08 审计、outbox 与 Go 写面补齐；真实 MQ 投递归 Q9/外部验收）
+  - [x] 为记忆增加 `inject_enabled`（默认 true，非空）及必要迁移；它只控制是否进入模型上下文，**不等于 deleted，也不删除用户数据**。列表/详情返回该字段，停用后语义搜索默认仍可由用户主动找到。
+  - [x] 建议契约：`PATCH /api/v1/memories/{memory_id}/usage`，body `{"inject_enabled": false|true}`，返回最新 `MemoryResponse`，幂等并强制用户归属；沿用统一响应信封和 `MEMORY_NOT_FOUND`。若改设计为通用 `PATCH /memories/{id}`，必须在本项开工时回写本节并同步 OpenAPI/Go 切流面。**仍采用 usage 专用端点；Go 已实现 usage/archive/validity 写路由，Python/Go 共用旧 memories、审计与 transactional outbox，不双向独立改状态。**
+  - [x] 显式纠正继续复用 `POST /memories/version` + `new_content`，区分「用户手动纠正」与系统自动漂移：路由/应用服务传入操作来源，手动纠正可作为高可信证据，自动相似命中不得享有同等权威。不要新增重复的 `/correct` 端点。**`explicit_user` 初始 conviction ≥0.95，内部 `system_conflict` 保持原语义。**
+  - [x] 用户明确说「别再提这件事/不要记住」时，不得让模型自行修改全局 prompt；可生成待确认的停用候选或引导到记忆详情，最终状态变更必须有用户操作或确定性规则依据。**未新增自动意图识别或模型写规则能力。**
+  - [x] 删除、停用、纠正三个动作分别测试：删除后不可见且来源传播；停用后仍可回看但不进 prompt；纠正后旧内容不作为当前事实注入；重新启用恢复资格但不伪造新证据。**「来源传播」仅验证旧 Python 来源读取不泄漏；V3 事件传播归 Q9 未完成。**
+  - **完成定义**：用户不必删除一条记忆才能阻止它影响回复；所有状态变化可审计、可重复、跨用户隔离。
+  - **2026-12-08 完成审计缺口**：新建 `memory_audit_events`，created/corrected/usage/inject/archive/delete/validity 的实际变化与业务更新同事务写入；重复请求不增 revision、不写审计/outbox；`operation_source`、trace/request、前后 revision 与关联记忆 ID 持久化，审计不存正文。旧 `source.deleted` 与新 `source.lifecycle_changed` 共用 outbox 退避/补投。
+  - **证据**：Python 生命周期/审计/导出与注销回归通过；Go 真实 PG usage/archive/validity、幂等、跨用户 404、audit/outbox 与 revision 乱序保护通过，并发同 revision 停用恰好一次成功；OpenAPI **115 paths / 124 operations**、端点台账与 cutover matrix 已重导。**真实 RabbitMQ 端到端投递/重试仍属 Q9 外部验收，不把本地 outbox 行说成已投递。**
+
+- [ ] **Q7 · 从纯向量检索升级为有评测依据的混合/过滤检索**（过滤/RRF/weighted 同集比较代码已交付；真实质量决策未完成，默认仍纯向量）
+  - [x] 先做查询分析与过滤：用户 ID、`status=current`、`deleted=false`、`inject_enabled=true`、来源有效性、类别/时间范围/人名等显式条件；他人观点、假设和历史信念必须按不同措辞注入，不能与当前自述同权。**类别/时间/人名与状态开关已做；来源有效性和观点/假设/历史信念的差异化措辞仍依赖 Q5/Q9，未全部完成。**
+  - [x] 在不更换 PostgreSQL/pgvector 的前提下实验关键词/全文或结构化精确匹配 + 向量召回 + RRF 融合；保留原始记忆 ID、排名和各通道分数，便于解释与回归。是否引入 rerank 由样本结果决定，不默认增加一次 LLM 调用。**实验策略 `hybrid_rrf` 已实现并保留 vector/lexical rank + RRF；向量与词面共用元数据过滤，未加 LLM rerank，未设为默认。**
+  - [ ] 评估把检索对象从抽象 memory 扩展到相关原始 `chat_messages/reflections/source_records`：返回原文片段与发生时间，再由生成层谨慎总结；必须先做归属、删除传播和长度限制。
+  - [ ] 用 Q4 对比纯向量、混合检索、A5 weighted 三组的 Recall@5/精确率/延迟；未超过基线就不上线，保留现有默认。禁止照搬课程中的提升百分比或未经本项目标定的半衰期。**2026-12-08：`q7_compare.py` 已让 vector/hybrid_rrf/weighted 复用同一 case 与候选集并输出逐例排名；但当前仅 7 queries / 17 relevant items，低于 10 例 / 20 项门槛，报告为 `insufficient_evidence`，三策略均 `not_enabled`。真实 embedding/Recall/延迟未运行，默认 `MEMORY_INJECT_RANK=distance`、A5 关闭。**
+  - [x] 如 `POST /memories/search` 增加过滤参数，保持向后兼容并同步前端类型；公共搜索与聊天注入可以共用候选召回，但不得共用「读时状态变更」或用户不可见的排序副作用。
+  - **完成定义**：每次检索质量变化都有同集对比；关键词能命中的人名/承诺/时间不再完全依赖 embedding；无证据记忆不会被包装成确定事实。
+  - **证据/边界**：真实 pgvector 16 + 合成 512 维向量 **2 passed**（`test_memory_retrieval_pg.py`，覆盖隔离/删除/停用/归档/版本/过滤/RRF/只读）；SQLite 元数据过滤 RRF 回归通过。**未运行 text-embedding-v4，未做同集 Recall@5/精确率/延迟对比，因此不得宣称混合检索优于纯向量；默认策略未改，A5 conviction/recency 仍关闭。**
+
+- [ ] **Q8 · iOS P1「为什么记得 / 停用 / 纠正 / 来源」交互**（Q8b–Q8e 代码/Jest 完成；Q8f 真机与人工无障碍未验收）
+  - [x] **Q8b · Reflect 聊天气泡展示「本次参考」**（自动化完成，未做 RN 真机渲染）
+    - [x] `ReflectScreen.Message` 增加 `contextMemories?: MemoryRef[]`、`assistantMessageId?: string`；远端历史映射 `h.context_memories ?? []`。现有 `memoryRefs` 保持「正文复述原话的依据」不变，不复用同一个字段。
+    - [x] `streamChat` 的 `onDone` 从无参扩展为可选接收 `{ assistant_message_id?: string | null }`，同步更新所有调用点与测试 mock；`ChatStreamRequest` 不变，仍不上传 history。
+    - [x] 流结束且拿到 `assistant_message_id` 后，直接调用 `getChatHistory(20)`（或 Q2 最终冻结的单条消息读取方式）按服务端 ID 找到该 assistant 行，再写入 `contextMemories`；不要用本地 `ai-${Date.now()}` 占位 ID 匹配服务端行。无 ID、历史中找不到、请求失败或超时，均不显示「本次参考」入口，不阻断聊天、不弹错误。
+    - [x] SSE `memory_context` 只作为调试/可选的即时候选，**不得在 done 前或落库失败时被当成最终引用展示**；若产品决定 done 直接回传最终集合，则以 Q2 冻结的契约为准并简化回读，但仍需以服务端落库结果为准。
+    - [x] 在 AI 气泡内现有 `memoryRefs` 折叠区旁/下增加独立的「本次参考 N 条」展开区，展示摘要与日期；两个折叠状态使用独立 key/state，避免消息 ID 相同时互相串开。无参考、空数组、旧消息 NULL 均不显示入口。
+    - [x] 文案明确区分：`本次参考`＝本轮进入模型上下文的记忆；`原话依据`＝正文实际复述/引用的原文。禁止把前者写成「AI 引用了你的原话」。本项只展示，不做跳转/纠正（跳转归 Q8d）。
+    - [x] 首版**不新增 SQLite 列、不做来源离线持久化**：`context_memories` 仅随远端历史读取并保存在页面状态；本地缓存合并时不得用 `[]` 覆盖已有的远端来源，离线/冷启动本地行没有来源时隐藏入口。若后续要求离线可见，再单独走数据库迁移，不在本项顺手扩范围。
+    - [x] 测试：远端历史映射、空/NULL、两条引用区独立展开、done ID 与本地占位 ID 不同、回读失败静默降级、旧消息不显示、重复刷新不串到相邻消息；优先抽出可纯测的消息合并/来源匹配函数，沿用现有 jest 体系，不为本项强行引入新的 UI 测试框架。
+
+  - [x] **Q8c · Memories 详情增加「用于对话」开关**（0.25–0.5d，依赖 Q6/Q8a）
+    - [x] `api.ts` 增加 `setMemoryInjectEnabled(memoryId, enabled)`，调用 Q6 冻结的 `PATCH /memories/{id}/usage`；`Memory.inject_enabled` 与后端响应同步，更新 `memoriesWiring` 等夹具。
+    - [x] 在现有 `MemoriesScreen` 详情弹窗内增加带说明的 `Switch`（testID 如 `memoryInjectSwitch`）：开启＝后续对话可参考；关闭＝不再主动注入，但记录仍保留、可搜索、可重新开启。说明不得承诺影响已经生成的回复。
+    - [x] 点击后进入该条 saving/pending 状态并禁用重复操作；使用 PATCH 返回的最新 `MemoryResponse` 更新 `detail`、`memories` 和当前 `searchResults` 中同一 ID。**不做乐观更新**；失败时保持原状态并通过现有 Alert/内联错误提示，不把开关显示成已生效。
+    - [x] 游客或登录态失效仍走 `requireAuth()`/统一 401 流程；删除按钮和二次确认保持现有行为，删除确认文案补充「删除后不再用于回复和展示」，与「停用但保留」明确区分。
+    - [ ] 测试：true/false 请求体与路径、成功后三处状态一致、失败不切换、重复点击只发一次、游客拦截、删除与停用不互相误调；真机检查 Switch 可访问性标签。**Jest 接线项已覆盖；真机 Switch 可访问性/重复点击的人工验收未做。**
+
+  - [x] **Q8d · 显式纠正与「从参考定位到记忆」闭环**（0.5d，依赖 Q6/Q8b）
+    - [x] 复用 `MemoriesScreen` 现有 `change/versioning/onChange` 纠正表单和 `versionMemory`，不新增 `/correct`，不新造第二个编辑弹窗；将标题/按钮文案明确为「纠正这条记忆」，并说明纠正会产生新版本、旧版本不再作为当前事实。
+    - [x] 纠正成功后使用 `POST /memories/version` 返回的新 `memory_id` 刷新列表与详情；关闭旧详情或打开新当前版本的交互在实现时二选一并保持一致，但不得把新 ID 回写到历史 assistant 消息的 `context_memories`（历史记录描述的是当时实际参考集合）。
+    - [x] Q8b 的每条参考摘要增加「管理/纠正」入口，点击调用现有 Memories 路由并传可选 `initialMemoryId`；`MemoriesScreen` 接收参数后先加载列表，再 `getMemory(id)` 回读并打开详情。若当前导航参数体系不支持，则只做「打开 Memories 列表」并保留记忆 ID 搜索，不新增未注册路由。
+    - [x] 对 `getMemory` 返回 40405/无权限/已删除做静默或轻量提示，不停留在空白弹窗、不泄漏他人记忆；返回聊天后保留原消息列表与滚动位置。
+    - [x] 测试：纠正请求仍走 `/memories/version`、成功后刷新、失败保留输入与旧状态、参考 ID 跳转参数、已删除/他人 ID、返回聊天不丢消息；不得把一次普通输入误发成 `transition_type: revert`。
+
+  - [x] **Q8e · 展示自动记忆的来源原话与发生时间**（0.25–0.5d，依赖 Q5；不阻塞 Q8b–Q8d）
+    - [x] `Memory` 增加 Q5 冻结的可选 `source_message_id/source_excerpt/occurred_at`；列表不请求/不展示长原文，仅详情展示，避免列表臃肿。
+    - [x] 详情有来源时展示「来源原话」和发生时间，长文在现有 ScrollView 内阅读；来源已删除或后端不返回时显示「来源已不可用」，**不得用记忆 content 冒充用户原话，也不得编造时间**。
+    - [x] 早期手工记忆/迁移数据 `source_*` 为 NULL 时显示「早期记录，暂无原文」；不提供无后端依据的「查看原聊天」跳转（如后续需要定位原消息，另立任务）。
+    - [x] 测试：有来源、无来源、来源已删除、长原文与多语言日期格式；确认列表响应没有被迫返回大段原文。
+
+  - [ ] **Q8f · iOS 文案、测试与真机验收收口**（0.5d，Q8b–Q8e 完成后）
+    - [x] 所有可见文案走 `t()`，在现有 `frontend/src/i18n/locales/*.ts` 共 **15 个语言文件**同步新 key；zh/en 正式翻译，小语种沿用项目口径可先用英文。运行现有 `i18nLocales.test.ts` 校验 key 集合，不再写「JSON 文件校验」。**实际 15 语种均补翻译，未使用英文兜底豁免；`i18nLocales` 107 passed。**
+    - [x] 为新增 testID/按钮补 `accessibilityRole/accessibilityLabel/accessibilityState`；检查大字体、长原文、小屏、键盘弹起、详情弹窗安全区，不使用内联样式（动态值除外），样式集中在 `StyleSheet.create`。**2026-12-08 代码级收口：补齐 role/label/state、Modal 安全区、键盘避让、单一滚动容器、触控高度与字体上限；新增布局/无障碍测试。此勾仅表示代码与自动检查完成，不表示真机人工验收。**
+    - [ ] 真机人工核查大字体、长原文、小屏、键盘弹起和安全区，并记录 VoiceOver/弱网结果；**尚未执行，Q8f 总项不得勾选。**
+    - [x] 执行 `npx tsc --noEmit`、`npx jest --runInBand`（至少包含新增测试及 `memoriesWiring/chatOfflineWiring/chatOutboxSync/i18nLocales`），并记录实际通过/失败/skip；更新 OpenAPI/proto 后不能只靠 tsc，需另跑后端与契约测试。**2026-12-08：tsc 通过；Jest 79 suites / 2092 tests 全部通过、0 skip。仅 Node/Jest，不是 iOS 真机。**
+    - [ ] 真机验证：连续多轮对话后查看来源、杀进程重进（无来源时正确隐藏）、弱网/流式中断后不误挂来源、停用→新消息不再注入且旧记录仍在、重新启用、纠正后新回复采用新事实、删除后来源消失、游客写操作拦截、两个账号切换无来源串号。
+  - **Q8 完成定义**：用户能在 iOS 上看懂「本轮参考」与「正文原话依据」的区别，能从参考进入管理，能停用/启用单条记忆而不删除它，能纠正错误记忆并查看可用来源；P0 不新增会话管理页、不上传历史、不做 SQLite 来源迁移。
+
+### P2｜与 V3 收口后再做长期时效和高级个性化
+
+- [ ] **Q9 · 将本轮能力映射到 V3，而不是长期维护两套事实权威**（依赖 R6/N6/N9/O3，与 N8 同批核对）
+  - [ ] 把 `context_memory_ids`、用户纠正、停用/删除、来源消息分别映射到 `source_records/evidence/personal_facts` 的权威语义；明确旧 `memories` 在迁移期是来源、读模型还是兼容投影，禁止双向独立修改。
+  - [ ] `enabledSourceTables` 当前只启用 `memories`，扩大到 `chat_messages` 等来源前必须先有生产发射点、幂等回填、删除传播和 Q4 质量基线；不得只改白名单就宣称 V3 已接通。
+  - [ ] pattern/insight 的生成必须引用证据并经过既有门判定；用户纠正/停用后，相关 candidate/fact/pattern/insight 的状态与后续注入同步失效。N9 的证据回链接口优先供 iOS 使用，不另造重复端点。
+  - [ ] R3b/Go chat 切流时，历史窗口、当前消息排除、单次检索、引用落库、配额和 consent 必须同批保留；若某能力尚不能迁移，明确切流阻塞，不允许切流后静默丢失。
+  - [ ] 完成一次旧链路退场判断：哪些旧表继续作为原始来源、哪些读路径切到 Go、哪些兼容字段保留到 N8 结束；删除代码前保留迁移与回滚方案，不删除用户数据。
+  - **完成定义**：同一用户事实在 Python/Go/V3 中只有一个权威状态；删除/纠正可传播到证据与洞察；端到端 trace 能从洞察回到原始来源。
+  - **2026-12-08 部分推进（总项仍未完成）**：已冻结 `contracts/memory_lifecycle.json`，新增 `source.lifecycle_changed` 与 Go `source_lifecycle_state` 可重建投影；deleted 继续走 `source.deleted`，corrected 仅新 revision 首次到达使旧来源失效，inject/archive/validity 不再伪装成 deleted。Python/Go 共享 revision 乱序保护、审计与 transactional outbox，Go inbound 严格校验并复用既有传播门。**但 `chat_messages` 仍无 V3 生产发射点、稳定 source pointer/回填 checkpoint/完整权威传播未闭环，真实 RabbitMQ/多来源派生恢复与 R3b 切流未验收；`V3_CANDIDATES_ADMITTED=False`。不得勾选 Q9，也不得把投影表当成第二套事实权威。**
+
+- [ ] **Q10 · 实现「对模型遗忘、对用户保留」的时效与归档策略**（依赖 Q7/Q9）
+  - [ ] 区分稳定事实、阶段性状态、情绪事件、目标、关系和承诺；为事实增加生效时间/失效时间/适用范围（优先落在 V3，不在旧 `memories` 再建一套重复模型）。
+  - [ ] 遗忘分层为：不参与本轮召回 → 降低排序 → 归档出日常上下文但仍可搜索/回看/导出 → 用户主动删除或注销物理/级联删除。禁止仅因长期未访问或低分自动硬删除。
+  - [ ] 时间衰减只影响排序，不改变证据原始性；承诺、安全事件、用户明确要求长期记住的内容不适用普通衰减。权重和半衰期由真实分布与 Q4 评测标定，不直接采用课程示例数字。
+  - [x] 增加归档/恢复的 API 与 iOS 入口（可复用 Q6 的停用能力），并验证导出、注销、删除传播和跨设备一致性。**归档/恢复 API、默认列表排除、`include_archived=true`、iOS 入口与「归档后仍可导出」已验证；新增审计/job/outbox/projection 等表的合成数据真实 PG 注销已通过，但所有用户表+另一用户不变+真实导出 zip/外部擦除的全量注销验收仍未完成；V3 删除传播和跨设备一致性未验收。**
+  - **完成定义**：过期状态不再轻易注入，但用户仍能找到并导出原始经历；任何自动降权都有原因、可恢复、可评测。
+  - **2026-12-08 时效/同步切片（总项仍未完成）**：`memories` 与 `personal_facts` 均增加 `valid_from/valid_to/scope_type/scope_id`；`PATCH /memories/{id}/validity` 为全量替换语义，未知 NULL 不猜失效，`valid_to` 排他，未显式 scope 的普通聊天只注入 global。旧记忆 vector/lexical 注入与 Go `ListInjectableFacts` 均实现时间/scope 门，公共历史搜索仍可查过期/停用/归档/其他 scope；真实 PG 边界与隔离测试通过。iOS 已接增量 cursor、tombstone、归档投影、账号切换与乱序响应保护，Go `/memories/changes` 与 Python 对等并通过真实 PG 分页/墓碑/latest 测试。新审计/job/outbox/projection 表已进注销清单，合成用户真实 PG 删除通过。**仍缺：抽取/纠正全链设置时间与 scope、自动衰减及豁免/原因、personal_facts 生产注入调用、全表+另一用户+真实导出 zip/外部擦除的注销实测、跨设备多端并发人工/集成验收；不得勾选 Q10。**
+
+### 推荐执行顺序与总门禁
+
+```text
+Q0 已完成评估
+  → Q4a 先交付 30 个 smoke 场景（可与 Q1 用例设计并行）
+  → Q1 短期历史 → Q2 单次检索 + 引用留痕 → Q3 禁止读时自动 revert → Q8a 随 Q2/Q3 同步 iOS 类型
+  → Q4b 补齐 60 个完整场景 + 真实检索/生成基线，并做回归对比与全量契约/类型检查
+  → Q5 抽取来源与异步化 → Q6 停用/纠正 → Q7 混合检索实验
+  → Q8b 聊天参考来源 → Q8c 注入开关 → Q8d 纠正/定位 → Q8e 来源原话（可并行）→ Q8f iOS 总验收
+  → Q9 随 R6/N6/N9/N8 收口 V3 → Q10 时效与软遗忘
+```
+
+- 每完成一项：只勾选对应任务行并补实际日期、改动文件、运行命令与真实结果；未跑/skip/失败必须单列，不得写「全部通过」。
+- 后端回归至少包含 `pytest backend/tests/ -q`、Alembic 单头/迁移往返、相关 `go test ./...` 与契约测试；前端涉及类型/i18n 时跑 `npx tsc --noEmit`、jest 和 15 语言 key 校验。
+- 涉及 OpenAPI/proto/Go 响应的改动必须双端同步并重生成/重录夹具；不允许只改 TypeScript 类型就宣称接口已变更。
+- 上线前用真实 iOS 设备完成多轮对话、杀进程后重进、弱网重试、删除/停用/纠正和跨账号隔离验证；mock LLM 测试不能替代真实链路验收。
+
+#### Q 线本轮验收汇总（2026-12-07 22:30，未 commit / 未 push / 未部署）
+
+- **已实际执行并通过**：前端 `npx tsc --noEmit`；`npx jest --runInBand --silent` → **77 suites / 2053 tests passed**。Go 1.27.1 `go test ./... -count=1`（`TEST_DATABASE_URL` 指向一次性 pgvector 16）→ 全部包通过，含 N8 memories **43/43** 实库逐字回放。真实 PG Alembic `upgrade head`、`downgrade b4d6f8a0c2e4`、`upgrade head`，以及独立空库上的全链逐级 downgrade/upgrade 往返均通过；schema 快照在 `SCHEMA_EXPORT_DOCKER=closenai-q4-pg`（PG16 匹配 pg_dump）下可复现。R3 gRPC + V3 proxy **38 passed**；R5 真实 RabbitMQ 独立 vhost **7 passed**。
+- **Q4 真实结果**：60 例 **43 passed / 0 failed / 17 skipped**；30 smoke **30 passed / 0 skipped**。这是 fake LLM + 每例独立 SQLite 的确定性行为结果，不是真实 embedding/LLM 质量基线。真实 pgvector 机械测试 **2 passed**，只证明过滤/隔离/RRF/只读。
+- **未完成/未测量**：Q4 真实 text-embedding-v4 Recall@5/精确率/延迟、真实 LLM 生成质量/token/p95、Q5 持久异步抽取与 V3 类型判定、Q7 同集对比与默认策略决策、Q8f 真机/弱网/大字体/键盘、Q9 全部 V3 映射与传播、Q10 时效/适用范围/自动降权/注销实库级联/跨设备一致性。不得将 Q1–Q3 的完成理解为这些项也已验收；Q6 功能可用但因独立审计/Go 写面未完成，总项仍未勾选。
+- **全量后端回归（最终，2026-12-07）**：带 `TEST_DATABASE_URL`（pgvector 16）、`N2_MIGRATE_DATABASE_URL`（独立空库）、`SCHEMA_EXPORT_DOCKER`（PG16 匹配 pg_dump）、`CLOSEN_AMQP_URL`（独立 vhost）、Go 1.27.1 运行 `.venv/bin/python -m pytest backend/tests/ -q` → **2239 passed / 28 skipped / 1 failed，15 warnings，179.81s**。唯一失败：`test_ci_workflow_versions.py::test_ci_node_version_satisfies_every_declared_engine_floor`——`.github/workflows/ci.yml` 固定 Node 22，而当前依赖 engines 下限为 27；workflow/package.json/package-lock 本轮均未修改，列为独立既有 CI 风险。Go 包装测试已改为 `go test -p=1 ./...`，避免多个 messaging 包并发 purge 同一 broker 队列；串行实库/broker Go 全量单独复跑通过。早期 **2268 passed / 51 skipped / 9 failed** 中的本次引入问题（审计行号、端点台账、迁移回退梯、pg_dump 选择）均已修复并单独复验。28 skipped 仍属未执行项，不计通过。
+- **验证边界**：未调用付费真实 embedding/LLM，未做 iOS 真机；临时 PostgreSQL/RabbitMQ 均为本地隔离实例/vhost，未连接或修改生产库。
+
+#### Q 线本轮验收汇总（2026-12-08，未 commit / 未 push / 未部署）
+
+- **实际通过**：Go 1.27.1 `go test -p=1 ./...`（`TEST_DATABASE_URL` 指向隔离 pgvector 16）全部包通过，含新增 Go changes/validity/cursor、真实 PG 生命周期与 fact eligibility；前端 `npx tsc --noEmit` + `npx jest --runInBand` → **79 suites / 2092 tests passed**；后端 Q5/Q6/Q10/迁移/schema/契约聚焦 **124 passed / 2 skipped**；Python compileall、`git diff --check` 通过。Alembic 单一 head `e7a1b3d5f9c2`，PG16 schema 快照 6 项测试通过，OpenAPI **115 paths / 124 operations**。
+- **后端全量**：带隔离 `TEST_DATABASE_URL` 与 `SCHEMA_EXPORT_DOCKER=closenai-q4-pg` 运行 → **2250 passed / 87 skipped / 4 failed**。4 failed 均非本轮功能断言：1 个既有 Node 22 vs engines 27 CI 基线；R3、R5、V3 proxy 三个“计划用例必须真的在独立跨进程/broker 环境跑完”的哨兵因未启动相应环境而失败。**这些不是通过，也未计入外部互操作证据；87 skipped 同样不是通过。**
+- **Q4/Q7 真实模型边界**：未读取/使用真实 Key，未发起付费模型请求。真实 Recall、精确率、生成质量、p50/p95 与 token 基线仍 `not_run/null`；Q7 同集仅 7 queries / 17 relevant items，未达 10/20 门槛，保持 `insufficient_evidence`，默认 vector/distance 与 A5 关闭。
+- **Q8f 边界**：代码级无障碍/键盘/安全区/动态字体与 Jest 已完成；未进行 iOS 真机、VoiceOver、弱网、大字体、键盘、安全区、杀进程和多账号人工验收，Q8f 不勾选。
+- **Q9/Q10 边界**：Q9 的 `chat_messages` 生产发射、完整权威传播、真实 MQ/切流未完成；Q10 的自动衰减、抽取/纠正全链时效、V3 生产注入、全表注销/导出外部擦除和跨设备实测未完成。两个总项均保持未勾选。
+- **模型启用**：在 `backend/.env` 或部署 secret 中由用户填写 `DASHSCOPE_API_KEY`（或 `DOUBAO_API_KEY`），按需设置 `DASHSCOPE_BASE_URL`、chat/lite/embedding 模型与 `EMBEDDING_PROVIDER`；Key 不写入仓库。真实评测先运行默认 dry-run，再由用户显式批准 `--execute --budget-max-calls N`；worker 默认关闭，启用前需批准模型调用预算。
+
 ## 依赖与顺序总览
 
 ```
@@ -1373,6 +1569,7 @@ R0(通信面裁决) ─→ R1(.proto 源+双端 codegen；旧 O1，N2/N3 已定�
                                           R4+R1 ─→ R5(candidate 回投+Go inbound consumer ✅2026-10-16；旧 O2 的异步面已通，O3 的物理落点仍差「三处直写点」⇒ 随 R6) ─→ R6(三道门接生产者+现网回填) ─→ R7(双协议部署·e2e smoke)
 gRPC 只承担**同步**面，首批按实测调用点收窄为三个方法（`Embed`/`ClassifySafety`/`StreamChat`）；V3 06 §6 允许的 rerank 与 capability check 本仓 0 调用点故不入表；状态转移、批量派生与 Go→Python 的**任务下发命令**刻意留 MQ（否则作废 N7 的 outbox/inbox）
 P2(IAP 的 Go 验签 PoC) 是 subscription 域切流前置；P5＝领域内核只在 Go 建一遍
+Q4(记忆质量基线) → Q1(短期历史) → Q2(单次检索+引用留痕) → Q3(读路径只读) → Q5/Q6/Q7/Q8 → Q9(随 R6/N6/N9/N8 收口 V3) → Q10(软遗忘)
 N/O 不阻塞提审主线（P1）；D-1…D-8 拍板前不动代码
 ```
 

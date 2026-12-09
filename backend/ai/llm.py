@@ -317,6 +317,7 @@ async def stream(
     purpose: Optional[str] = None,
     track: bool = True,
     model: Optional[str] = None,
+    history: Optional[list[dict[str, str]]] = None,
 ) -> AsyncGenerator[str, None]:
     """流式补全。逐段 yield 文本。
 
@@ -340,11 +341,19 @@ async def stream(
         logger.info("模型 %s 参数归一化: %s", model, ", ".join(adjust))
     started = time.perf_counter()
     pieces: list[str] = []
+    # Q1：历史已由服务端按用户隔离、裁剪并排除本轮；只接受 user/assistant 两色，
+    # 防止 repository/调用方把 system 指令带进模型消息。当前输入永远单独追加一次。
+    safe_history = [
+        {"role": item["role"], "content": item["content"]}
+        for item in (history or [])
+        if item.get("role") in {"user", "assistant"} and item.get("content")
+    ]
     try:
         stream_resp = await client.chat.completions.create(
             model=model,
             messages=[
                 {"role": "system", "content": _build_system_prompt(system_prompt, language)},
+                *safe_history,
                 {"role": "user", "content": prompt},
             ],
             stream=True,

@@ -297,7 +297,10 @@ def test_response_key_order_is_declaration_order_with_two_constant_keys():
     want = list(MemoryResponse.model_fields)
     assert want == ["id", "user_id", "content", "category", "status", "source",
                     "conviction", "created_at", "superseded_at", "transition_reason",
-                    "similarity", "regressed", "labels"], f"声明序变了：{want}"
+                    "similarity", "regressed", "labels", "inject_enabled",
+                    "source_message_id", "source_excerpt", "occurred_at",
+                    "archived_at", "revision", "predicate", "fact_type",
+                    "valid_from", "valid_to", "scope_type", "scope_id"], f"声明序变了：{want}"
     sets = re.findall(r'v\.set\("([^"]+)"', _go(HTTPAPI_BATCH6))
     assert sets == want, f"Go 侧的 set 序与声明序不同：{sets}"
 

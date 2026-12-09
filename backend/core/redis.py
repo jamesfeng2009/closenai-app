@@ -154,6 +154,50 @@ async def compare_and_delete(key: str, expected: str, *, fail_open: bool = False
         return _on_http_error("compare_and_delete", key, exc, fail_open, 0)
 
 
+# 带数量的原子归还：先 GET 再 SET 会让并发归还互相覆盖，把计数减成负数。
+_DECR_BY_FLOOR_ZERO_LUA = """
+local v = tonumber(redis.call('GET', KEYS[1]) or '0')
+local n = tonumber(ARGV[1]) or 0
+if v > 0 then
+  return redis.call('DECRBY', KEYS[1], math.min(v, n))
+end
+return 0
+"""
+
+
+async def decr_by_floor_zero(key: str, amount: int, *, fail_open: bool = False) -> int:
+    """原子地按 amount 归还，最低减到 0；返回减后的值。
+
+    语音预占按时长秒数归还（不是次数），复用每次减 1 的 decr_floor_zero 要循环
+    90 次且中间可被并发打断——所以要独立的带数量 Lua。
+    """
+    if amount <= 0:
+        return int(await get(key, fail_open=fail_open) or 0)
+    if not _enabled():
+        entry = _mem_store.get(key)
+        if not entry:
+            return 0
+        value, expire_at = entry
+        if expire_at and time.time() > expire_at:
+            _mem_store.pop(key, None)
+            return 0
+        cur = max(0, int(value or 0) - amount)
+        _mem_store[key] = (str(cur), expire_at)
+        return cur
+    try:
+        async with httpx.AsyncClient(timeout=5) as client:
+            resp = await client.post(
+                settings.redis_url,
+                headers=_headers(),
+                json=[["EVAL", _DECR_BY_FLOOR_ZERO_LUA, "1", key, str(amount)]],
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            return int(data[0]["result"])
+    except httpx.HTTPError as exc:
+        return _on_http_error("decr_by_floor_zero", key, exc, fail_open, 0)
+
+
 async def incr_with_ttl(key: str, ttl_seconds: int, *, fail_open: bool = False) -> int:
     """原子自增并设置 TTL（pipeline：INCR + EXPIRE）。返回自增后的值。
 
@@ -180,6 +224,38 @@ async def incr_with_ttl(key: str, ttl_seconds: int, *, fail_open: bool = False) 
             return int(data[0]["result"])
     except httpx.HTTPError as exc:
         return _on_http_error("incr_with_ttl", key, exc, fail_open, 0)
+
+
+async def incr_by_with_ttl(
+    key: str, amount: int, ttl_seconds: int, *, fail_open: bool = False
+) -> int:
+    """按指定量自增并设 TTL（语音配额预占按时长秒数，不是次数）。
+
+    与 incr_with_ttl 一样是滑动窗口：每次预占都续期，TTL 只是进程崩溃兜底，
+    release 会立即归还，正常路径不会等到过期。
+    """
+    if amount <= 0:
+        return int(await get(key, fail_open=fail_open) or 0)
+    if not _enabled():
+        now = time.time()
+        entry = _mem_store.get(key)
+        if entry and entry[1] and now > entry[1]:
+            entry = None
+        cur = (int(entry[0]) if entry and entry[0] else 0) + amount
+        _mem_store[key] = (str(cur), now + ttl_seconds)
+        return cur
+    try:
+        async with httpx.AsyncClient(timeout=5) as client:
+            resp = await client.post(
+                settings.redis_url,
+                headers=_headers(),
+                json=[["INCRBY", key, str(amount)], ["EXPIRE", key, str(ttl_seconds)]],
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            return int(data[0]["result"])
+    except httpx.HTTPError as exc:
+        return _on_http_error("incr_by_with_ttl", key, exc, fail_open, 0)
 
 
 async def incr_fixed_window(key: str, ttl_seconds: int, *, fail_open: bool = False) -> int:

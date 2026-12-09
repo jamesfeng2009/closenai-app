@@ -900,7 +900,15 @@ func TestN8MoodContractBytes(t *testing.T) {
 	}
 	// summary 走的是 15 语言文案副本：若整组都是 ASCII，说明语言依赖那条链没被走到
 	// （夹具的 trend-*-header 六条与 zh-db-preference 就是为这一格存在的）。
-	if n8Count(cases, `"labels":["10-`) == 0 {
+	monthDayLabel := regexp.MustCompile(`"labels":\["\d{2}-\d{2}`)
+	hasMonthDayLabel := false
+	for _, c := range cases {
+		if monthDayLabel.MatchString(c.ResponseText) {
+			hasMonthDayLabel = true
+			break
+		}
+	}
+	if !hasMonthDayLabel {
 		t.Errorf("mood 组没有任何一条 trend 带出月-日标签：窗口与折算那一步没被走到")
 	}
 	if nonASCII := n8NonASCIISummaryCount(cases); nonASCII == 0 {

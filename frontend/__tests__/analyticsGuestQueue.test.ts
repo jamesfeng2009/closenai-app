@@ -68,12 +68,12 @@ describe('游客期间：track 入队、绝不发请求', () => {
       'funnel_share_tapped',
       'funnel_share_completed',
     ]);
-    // 属性白名单口径：一次性节点只有 feature，分享环路才有 source
+    // 属性白名单口径：平台两键由 track 统一注入；一次性节点只有 feature，分享环路才有 source
     expect(spy.mock.calls.map((c) => Object.keys(c[1] as object).sort())).toEqual([
-      ['feature'],
-      ['feature'],
-      ['feature', 'source'],
-      ['feature', 'source'],
+      ['app_version', 'feature', 'platform'],
+      ['app_version', 'feature', 'platform'],
+      ['app_version', 'feature', 'platform', 'source'],
+      ['app_version', 'feature', 'platform', 'source'],
     ]);
     spy.mockRestore();
   });

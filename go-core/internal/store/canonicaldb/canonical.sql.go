@@ -2199,6 +2199,88 @@ func (q *Queries) ListGoals(ctx context.Context, arg ListGoalsParams) ([]ListGoa
 	return items, nil
 }
 
+const listInjectableFacts = `-- name: ListInjectableFacts :many
+SELECT id, subject_key, predicate, object_value, origin, confidence,
+       first_observed_at, last_observed_at, confirmed_at, model_version,
+       valid_from, valid_to, scope_type, scope_id
+FROM personal_facts
+WHERE user_id = $1 AND personal_model_id = $2 AND status = 'active'
+  AND (valid_from IS NULL OR valid_from <= $3::timestamptz)
+  AND (valid_to IS NULL OR valid_to > $3::timestamptz)
+  AND (scope_type = 'global'
+       OR ($4::varchar <> '' AND scope_type = $4))
+ORDER BY last_observed_at DESC NULLS LAST, created_at DESC
+`
+
+type ListInjectableFactsParams struct {
+	UserID          string
+	PersonalModelID string
+	At              pgtype.Timestamptz
+	ScopeType       string
+}
+
+type ListInjectableFactsRow struct {
+	ID              string
+	SubjectKey      string
+	Predicate       string
+	ObjectValue     string
+	Origin          string
+	Confidence      pgtype.Numeric
+	FirstObservedAt pgtype.Timestamptz
+	LastObservedAt  pgtype.Timestamptz
+	ConfirmedAt     pgtype.Timestamptz
+	ModelVersion    pgtype.Int8
+	ValidFrom       pgtype.Timestamptz
+	ValidTo         pgtype.Timestamptz
+	ScopeType       string
+	ScopeID         pgtype.Text
+}
+
+// Q10 injection eligibility. This is deliberately separate from the audit/read
+// query above: NULL validity means unknown (not expired), valid_to is exclusive,
+// and an empty scope means a general chat where only global facts are eligible.
+// scope_id is stored for future narrower contexts but intentionally not used by
+// the current gate, matching the legacy memory retrieval predicate.
+func (q *Queries) ListInjectableFacts(ctx context.Context, arg ListInjectableFactsParams) ([]ListInjectableFactsRow, error) {
+	rows, err := q.db.Query(ctx, listInjectableFacts,
+		arg.UserID,
+		arg.PersonalModelID,
+		arg.At,
+		arg.ScopeType,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListInjectableFactsRow{}
+	for rows.Next() {
+		var i ListInjectableFactsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SubjectKey,
+			&i.Predicate,
+			&i.ObjectValue,
+			&i.Origin,
+			&i.Confidence,
+			&i.FirstObservedAt,
+			&i.LastObservedAt,
+			&i.ConfirmedAt,
+			&i.ModelVersion,
+			&i.ValidFrom,
+			&i.ValidTo,
+			&i.ScopeType,
+			&i.ScopeID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listInsightsForBrowsing = `-- name: ListInsightsForBrowsing :many
 SELECT i.id, i.statement, i.claim_type, i.status, i.confidence, i.published_at,
        COUNT(*)::bigint AS evidence_count

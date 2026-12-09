@@ -37,11 +37,20 @@ export interface ChatHistoryItem {
   message_type?: string | null;
   created_at: string;
   memory_refs?: MemoryRef[];
+  /**
+   * 本轮真正进入 prompt 的记忆。null＝旧行无法得知；[]＝本轮没有注入。
+   * 它与 memory_refs（正文逐字引用依据）是两件事，不能合并。
+   */
+  context_memories?: MemoryRef[] | null;
   // 客户端本地 id（P2 #28）：本地缓存行与远端行靠它认成同一条
   client_message_id?: string | null;
 }
 
-export interface SSEEvent {
+export interface ChatDonePayload {
+  assistant_message_id?: string | null;
+}
+
+export interface SSEEvent extends ChatDonePayload {
   type: 'token' | 'memory_context' | 'done' | 'error';
   content?: string;
   memories?: Memory[];
@@ -113,10 +122,26 @@ export interface Memory {
   created_at: string;
   superseded_at?: string;
   transition_reason?: string;
+  /** 是否允许注入后续对话；缺省 true 兼容旧响应。停用不等于删除。 */
+  inject_enabled?: boolean | null;
+  /** 自动抽取的用户原话来源；旧记录或来源已删除时为 null/缺省。 */
+  source_message_id?: string | null;
+  source_excerpt?: string | null;
+  /** 原话所述事件的发生时间；没有可靠时间时为 null，不得用 created_at 冒充。 */
+  occurred_at?: string | null;
+  archived_at?: string | null;
+  /** 生命周期版本/时效/适用范围；旧服务端缺省时按 v1/global/未知有效期处理。 */
+  revision?: number;
+  predicate?: string | null;
+  fact_type?: string | null;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  scope_type?: string;
+  scope_id?: string | null;
+  /** @deprecated 已废弃：服务端恒 false，只保留给尚未同步的旧客户端类型。 */
+  regressed?: boolean;
   /** 语义检索命中时的相似度（列表/详情不回传）；界面据此排序说明，不自造 */
   similarity?: number | null;
-  /** 本次检索触发回归识别（服务端 [回归信念] 标注） */
-  regressed?: boolean;
 }
 
 // ═══ Mood ═══

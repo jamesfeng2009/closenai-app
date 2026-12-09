@@ -188,6 +188,10 @@ class PersonalFact(Base):
     invalidated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    valid_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    scope_type: Mapped[str] = mapped_column(String(32), nullable=False, default="global", server_default="global")
+    scope_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     model_version: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     generation_run_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     reject_reason: Mapped[str | None] = mapped_column(String(64), nullable=True)

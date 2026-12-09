@@ -184,6 +184,10 @@ type PersonalFact struct {
 	RejectReason    pgtype.Text
 	CreatedAt       pgtype.Timestamptz
 	UpdatedAt       pgtype.Timestamptz
+	ValidFrom       pgtype.Timestamptz
+	ValidTo         pgtype.Timestamptz
+	ScopeType       string
+	ScopeID         pgtype.Text
 }
 
 type PersonalGoal struct {

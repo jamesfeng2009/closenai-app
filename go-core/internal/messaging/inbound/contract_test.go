@@ -254,16 +254,22 @@ func readEventsMD(t *testing.T) string {
 // TestEventQueueNamesMatchTheGeneratedTopology 把本包事件面的两个串钉回生成物。
 func TestEventQueueNamesMatchTheGeneratedTopology(t *testing.T) {
 	rows := eventBindingRows(t)
-	if len(rows) != 1 {
-		t.Fatalf("events.md §二 的 event 行有 %d 条，本批只准有 source.deleted 一条：%v", len(rows), rows)
+	if len(rows) != 2 {
+		t.Fatalf("events.md §二 的 event 行有 %d 条，必须包含 deleted 与 lifecycle：%v", len(rows), rows)
 	}
-	if rows[0].key != SourceDeletedRoutingKey {
-		t.Errorf("拓扑绑的键是 %q，本包解码器认的是 %q ⇒ 这条消息进门判据第一跳就 unknown_routing_key",
-			rows[0].key, SourceDeletedRoutingKey)
+	byKey := map[string]string{}
+	for _, row := range rows {
+		byKey[row.key] = row.queue
 	}
-	if rows[0].queue != SourceDeletedQueue {
-		t.Errorf("拓扑上的队列是 %q，本包 Consume 的是 %q ⇒ 认了一个没人绑定的队列，"+
-			"删除事件全数堆在拓扑那个队列里", rows[0].queue, SourceDeletedQueue)
+	for _, key := range []string{SourceDeletedRoutingKey, SourceLifecycleRoutingKey} {
+		queue, ok := byKey[key]
+		if !ok {
+			t.Errorf("拓扑缺少 %q 绑定，解码器会收到 unknown_routing_key", key)
+			continue
+		}
+		if queue != SourceDeletedQueue {
+			t.Errorf("键 %q 绑到 %q，本包 Consume 的是 %q", key, queue, SourceDeletedQueue)
+		}
 	}
 	// consumer 串与队列名同源（与 Consumer/Queue 那一对同一规矩）：幂等键的一半。
 	if SourceDeletedConsumer != "go.core.source" {

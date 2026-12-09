@@ -23,6 +23,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/jamesfeng2009/closenai-app/go-core/internal/domain"
 )
@@ -56,6 +57,30 @@ func queryInt(r *http.Request, name string, spec domain.IntQuerySpec) (int64, *V
 		return 0, rangeError(name, raw, spec.Le, false)
 	}
 	return n, nil
+}
+
+// queryBool 对齐 pydantic-core 对 bool query 的解析：接受 true/false、1/0、
+// yes/no、on/off、t/f、y/n（大小写不敏感）；空白不剥离，空串与其它值报
+// bool_parsing。重复键与 int/string 一样取最后一个。
+func queryBool(r *http.Request, name string, fallback bool) (bool, *ValidationError) {
+	values := r.URL.Query()[name]
+	if len(values) == 0 {
+		return fallback, nil
+	}
+	raw := values[len(values)-1]
+	switch strings.ToLower(raw) {
+	case "true", "1", "yes", "on", "t", "y":
+		return true, nil
+	case "false", "0", "no", "off", "f", "n":
+		return false, nil
+	default:
+		return false, &ValidationError{Entries: []FieldError{{
+			Type:  "bool_parsing",
+			Loc:   []any{"query", name},
+			Msg:   "Input should be a valid boolean, unable to interpret input",
+			Input: raw,
+		}}}
+	}
 }
 
 // queryString 校验一个声明为 `category: str = None` 的**可选字符串**查询参数。

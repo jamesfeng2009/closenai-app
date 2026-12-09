@@ -78,8 +78,11 @@ T702_ANALYTICS_RECEIPTS_REVISION = "b7c9d1e3f5a2"
 SOURCE_EVENT_OUTBOX_REVISION = "f2a4c6e8a0b2"
 # P2 #24（2026-11-09）：users.primary_framework
 PRIMARY_FRAMEWORK_REVISION = "a3c5e7f9b1d2"
-# P2 #28（2026-11-09）：chat_messages.client_message_id（当前 head）
+# P2 #28（2026-11-09）：chat_messages.client_message_id
 CHAT_CLIENT_ID_REVISION = "b4d6f8a0c2e4"
+# Q1/Q2/Q5/Q6/Q10（2026-12-07）：对话参考留痕与记忆控制（当前 head）
+Q_MEMORY_CONTROL_REVISION = "d6e8f0a2c4b7"
+Q_MEMORY_LIFECYCLE_REVISION = "e7a1b3d5f9c2"
 
 # N2 的 21 张新表（ai_generation_runs 属 O4 已交付，N2 沿用同一份 DDL，不在此列）
 N2_TABLES = (
@@ -220,9 +223,13 @@ def test_migration_graph_is_single_head_with_n7_on_top():
 
     script = ScriptDirectory.from_config(Config(str(ROOT / "backend" / "alembic.ini")))
     heads = script.get_heads()
-    assert heads == [CHAT_CLIENT_ID_REVISION], (
-        f"alembic head = {heads}，P2 #28 之后须是单头 {CHAT_CLIENT_ID_REVISION}"
+    assert heads == [Q_MEMORY_LIFECYCLE_REVISION], (
+        f"alembic head = {heads}，Q6/Q10 生命周期迁移之后须是单头 {Q_MEMORY_LIFECYCLE_REVISION}"
     )
+    assert script.get_revision(Q_MEMORY_LIFECYCLE_REVISION).down_revision == (
+        Q_MEMORY_CONTROL_REVISION), "生命周期审计/时效迁移必须挂在 Q 记忆控制件之上"
+    assert script.get_revision(Q_MEMORY_CONTROL_REVISION).down_revision == (
+        CHAT_CLIENT_ID_REVISION), "Q 记忆控制迁移必须挂在 P2 #28 head 之上"
     assert script.get_revision(CHAT_CLIENT_ID_REVISION).down_revision == (
         PRIMARY_FRAMEWORK_REVISION), (
         "P2 #28 的离线补投键件没挂在 P2 #24 的主用框架件之上，链形状变了")
@@ -766,19 +773,66 @@ def test_alembic_roundtrip_on_empty_database():
     assert pk_columns("analytics_event_receipts") == {"user_id", "event_id"}, (
         "T7-02 的接收台账主键不是 (user_id, event_id) ⇒ 同一条 event_id 能被落两行，幂等失效")
 
-    # 逐级回退：先退 T7-02 的接收台账（表整个走），再退 T4-01 的两列（只该走列与一条索引，表要留着），
-    # 然后退 T1-02 重试台账（表整个走），接着退 T1-01 导出件（表整个走），退 W5 三件（T5-03 → T5-02 → T5-01），
-    # 接着退 trace 件（只该走一列），最后退 N7 件（表整个走）与 N2 件（21 张全走）。
+    # Q 新字段与更早的 P2/T7 迁移都必须逐件回退；链位置现读，避免再次把链头写死成 T7。
+    assert has_columns("chat_messages", {"context_memory_ids", "client_message_id"})
+    assert has_columns("memories", {
+        "inject_enabled", "source_message_id", "occurred_at", "archived_at",
+    })
+    assert has_columns("users", {"primary_framework"})
+    assert "source_event_outbox" in after_up
+
+    alembic("downgrade", "-1")
+    after_down_lifecycle, head = tables_and_head()
+    assert head == chain[1], f"退生命周期件后 head = {head}，应为 {chain[1]}"
+    assert not has_columns("memories", {
+        "revision", "predicate", "fact_type", "valid_from", "valid_to", "scope_type", "scope_id",
+    }), "Q10 生命周期/时效列没退干净"
+    assert not has_columns("personal_facts", {"valid_from", "valid_to", "scope_type", "scope_id"})
+    assert not has_columns("source_event_outbox", {"operation", "memory_revision"})
+    assert {"memory_audit_events", "memory_extraction_jobs", "source_lifecycle_state"}.isdisjoint(
+        after_down_lifecycle), "Q5/Q6/Q9/Q10 新表没退干净"
+    assert has_columns("memories", {"inject_enabled", "source_message_id", "occurred_at", "archived_at"})
+    assert "source_event_outbox" in after_down_lifecycle
+
+    alembic("downgrade", "-1")
+    after_down_q, head = tables_and_head()
+    assert head == chain[2], f"退 Q 后 head = {head}，应为 {chain[2]}"
+    assert not has_columns("chat_messages", {"context_memory_ids"}), "Q context 列没退干净"
+    assert not has_columns("memories", {
+        "inject_enabled", "source_message_id", "occurred_at", "archived_at",
+    }), "Q 记忆控制列没退干净"
+    assert "ix_memories_source_message_id" not in index_names(), "Q 来源索引仍残留"
+    assert has_columns("chat_messages", {"client_message_id"}), "退 Q 误删了 P2 #28 列"
+
+    alembic("downgrade", "-1")
+    _, head = tables_and_head()
+    assert head == chain[3], f"退 client_message_id 后 head = {head}，应为 {chain[3]}"
+    assert not has_columns("chat_messages", {"client_message_id"})
+    assert "uq_chat_messages_client_id" not in index_names()
+
+    alembic("downgrade", "-1")
+    _, head = tables_and_head()
+    assert head == chain[4], f"退 primary_framework 后 head = {head}，应为 {chain[4]}"
+    assert not has_columns("users", {"primary_framework"})
+    assert "source_event_outbox" in tables_and_head()[0]
+
+    alembic("downgrade", "-1")
+    after_down_source_outbox, head = tables_and_head()
+    assert head == chain[5], f"退 source_event_outbox 后 head = {head}，应为 {chain[5]}"
+    assert "source_event_outbox" not in after_down_source_outbox
+    assert "analytics_event_receipts" in after_down_source_outbox
+
+    # 再退 T7-02 的接收台账（表整个走），再退 T4-01 的两列，随后按真实链逐件回退。
     alembic("downgrade", "-1")
     after_down_t702, head = tables_and_head()
-    assert head == chain[1], f"退 T7-02 后 head = {head}，应回到链上上一件 {chain[1]}"
+    assert head == chain[6], f"退 T7-02 后 head = {head}，应回到链上上一件 {chain[6]}"
     assert "analytics_event_receipts" not in after_down_t702, "T7-02 的表没退干净"
     assert {"personal_commitments", "posthog_erasure_retries", "data_export_jobs"} <= after_down_t702, (
         "退 T7-02 带走了别人的表——迁移边界没切开")
 
     alembic("downgrade", "-1")
     after_down_t401, head = tables_and_head()
-    assert head == chain[2], f"退 T4-01 后 head = {head}，应回到链上上一件 {chain[2]}"
+    assert head == chain[7], f"退 T4-01 后 head = {head}，应回到链上上一件 {chain[7]}"
     assert not has_columns("personal_commitments", {"goal_id", "skipped_at"}), (
         "T4-01 的列没退干净：留下一列会让快照与库长期漂移，而下一件迁移以为自己在空列上加东西")
     assert "ix_personal_commitments_goal" not in index_names(), "退 T4-01 仍残留它的索引"
@@ -787,45 +841,45 @@ def test_alembic_roundtrip_on_empty_database():
 
     alembic("downgrade", "-1")
     after_down_t102, head = tables_and_head()
-    assert head == chain[3], f"退 T1-02 后 head = {head}，应回到链上上一件 {chain[3]}"
+    assert head == chain[8], f"退 T1-02 后 head = {head}，应回到链上上一件 {chain[8]}"
     assert "posthog_erasure_retries" not in after_down_t102, "T1-02 的表没退干净"
     assert "data_export_jobs" in after_down_t102, "退 T1-02 带走了 T1-01 的表——迁移边界没切开"
 
     alembic("downgrade", "-1")
     after_down_t101, head = tables_and_head()
-    assert head == chain[4], f"退 T1-01 后 head = {head}，应回到链上上一件 {chain[4]}"
+    assert head == chain[9], f"退 T1-01 后 head = {head}，应回到链上上一件 {chain[9]}"
     assert "data_export_jobs" not in after_down_t101, "T1-01 的表没退干净"
     assert "user_consents" in after_down_t101 and set(CANONICAL_TABLES) <= after_down_t101, (
         "退 T1-01 带走了别人的表——迁移边界没切开")
 
     alembic("downgrade", "-1")
     _, head = tables_and_head()
-    assert head == chain[5], f"退 T5-03 后 head = {head}，应回到链上上一件 {chain[5]}"
+    assert head == chain[10], f"退 T5-03 后 head = {head}，应回到链上上一件 {chain[10]}"
     left_t503 = {"uq_chat_messages_proactive_key", "uq_journey_events_user_kind_day"} & index_names()
     assert not left_t503, f"退掉 T5-03 仍残留幂等索引 {left_t503}"
     assert not has_columns("chat_messages", {"idempotency_key"}), "T5-03 的列没退掉"
 
     alembic("downgrade", "-1")
     _, head = tables_and_head()
-    assert head == chain[6], f"退 T5-02 后 head = {head}，应回到链上上一件 {chain[6]}"
+    assert head == chain[11], f"退 T5-02 后 head = {head}，应回到链上上一件 {chain[11]}"
     assert not has_columns("users", {"quiet_start", "quiet_end"}), "T5-02 的两列没退掉"
 
     alembic("downgrade", "-1")
     after_down_w5, head = tables_and_head()
-    assert head == chain[7], f"退 T5-01 后 head = {head}，应回到链上上一件 {chain[7]}"
+    assert head == chain[12], f"退 T5-01 后 head = {head}，应回到链上上一件 {chain[12]}"
     assert "user_consents" not in after_down_w5, "T5-01 的表没退干净"
     assert set(CANONICAL_TABLES) <= after_down_w5, (
         "退 W5 三件把不该动的表也带走了——迁移边界没切开")
 
     alembic("downgrade", "-1")
     after_down_t, head = tables_and_head()
-    assert head == chain[8], f"退 trace 件后 head = {head}，应回到链上上一件 {chain[8]}"
+    assert head == chain[13], f"退 trace 件后 head = {head}，应回到链上上一件 {chain[13]}"
     assert "outbox_messages" in after_down_t, "退一列不该带走整张投递表"
     assert not has_trace_col(), "downgrade 后 trace_id 列仍在，回退件不完整"
 
     alembic("downgrade", "-1")
     after_down1, head = tables_and_head()
-    assert head == chain[9], f"退 N7 件后 head = {head}，应回到链上上一件 {chain[9]}"
+    assert head == chain[14], f"退 N7 件后 head = {head}，应回到链上上一件 {chain[14]}"
     left1 = set(N7_TABLES) & after_down1
     assert not left1, f"退掉 N7 件后仍残留 {left1}（回退件不完整，§11.4 的「仅正向 + 本地可回退」失效）"
     assert set(N2_TABLES) <= after_down1, (
@@ -833,7 +887,7 @@ def test_alembic_roundtrip_on_empty_database():
 
     alembic("downgrade", "-1")
     after_down2, head = tables_and_head()
-    assert head == chain[10], f"退 N2 件后 head = {head}，应回到链上上一件 {chain[10]}"
+    assert head == chain[15], f"退 N2 件后 head = {head}，应回到链上上一件 {chain[15]}"
     left2 = set(CANONICAL_TABLES) & after_down2
     assert not left2, f"回退到 N2 之前仍残留 {left2}"
 

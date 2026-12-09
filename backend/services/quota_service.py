@@ -25,6 +25,8 @@ tier 语义：free 受上述每日上限约束；pro / pro_plus 走高限（≈�
 理由写在 config 的 free_daily_mood_analyses 注释里，一句话版：深潜一次烧掉的 token
 相当于好几条主动消息，混在一个池里会让「今天还能不能收到主动消息」变成分析的副产品。
 """
+import math
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.config import settings
@@ -58,6 +60,14 @@ _MOOD_ANALYSIS_LIMITS = {
 # 于是都能通过（P2 #17，免费档 1 次/天会被放成 N 次）。
 # 键只活在请求进行中，正常路径 release 立即清零，TTL 只是进程崩溃时的兜底。
 MOOD_ANALYSIS_INFLIGHT_TTL = 180
+
+# 语音 B / B04：第四池按时长（秒）预占，空窗比情绪分析更长（上传 + ASR 最长 30s）。
+VOICE_TRANSCRIBE_INFLIGHT_TTL = 180
+VOICE_TRANSCRIBE_PURPOSE = "services.voice.transcribe"
+_VOICE_LIMITS = {
+    "pro": "pro_daily_voice_seconds",
+    "pro_plus": "pro_plus_daily_voice_seconds",
+}
 
 # KG-28 三档分析在 ai_generation_runs 里的 purpose（必须与
 # backend/services/mood_analysis_service.py 传给 llm.complete 的 purpose 逐字相同；
@@ -213,6 +223,66 @@ class QuotaService:
         """归还预占。正常路径与异常路径都要调（finally），否则额度泄漏到 TTL。"""
         await redis_client.decr_floor_zero(
             self._mood_analysis_inflight_key(user.id), fail_open=True
+        )
+
+    def _voice_limit(self, tier: str) -> int:
+        """语音转写每日秒数上限（第四池，独立于另外三池）。"""
+        key = _VOICE_LIMITS.get(tier)
+        return getattr(settings, key) if key else settings.free_daily_voice_seconds
+
+    async def voice_seconds_today(self, db: AsyncSession, user: User) -> int:
+        """语音已用秒数：本地今日 voice.transcribe 留痕 meta.audio_seconds 之和。
+
+        口径与另外三池一致用 local_day_start_utc(user.timezone)——四个池若各按不同
+        日历切法统计，界面会出现「还有额度」和「已用完」同时成立。
+        """
+        day_start = local_day_start_utc(user.timezone)
+        return await generation_run_repository.sum_meta_int_since(
+            db,
+            user.id,
+            day_start,
+            (VOICE_TRANSCRIBE_PURPOSE,),
+            "audio_seconds",
+        )
+
+    async def is_voice_quota_exceeded(self, db: AsyncSession, user: User) -> bool:
+        return await self.voice_seconds_today(db, user) >= self._voice_limit(user.tier)
+
+    def _voice_inflight_key(self, user_id: str) -> str:
+        return f"quota:voice:inflight:{user_id}"
+
+    async def reserve_voice_seconds(
+        self, db: AsyncSession, user: User, seconds: int
+    ) -> bool:
+        """ASR 前原子预占秒数：True=放行（调用方必须 finally release），False=超额。
+
+        与 reserve_mood_analysis 同构：先自增再判定 used + inflight，超额立刻归还。
+        Redis 故障 fail-open——配额是成本熔断不是安全边界，日总量仍由 DB 兜底。
+        """
+        estimate = max(1, math.ceil(seconds))
+        used = await self.voice_seconds_today(db, user)
+        limit = self._voice_limit(user.tier)
+        if used >= limit:
+            return False
+        inflight = await redis_client.incr_by_with_ttl(
+            self._voice_inflight_key(user.id),
+            estimate,
+            VOICE_TRANSCRIBE_INFLIGHT_TTL,
+            fail_open=True,
+        )
+        if inflight == 0:
+            return True
+        if used + inflight > limit:
+            await redis_client.decr_by_floor_zero(
+                self._voice_inflight_key(user.id), estimate, fail_open=True
+            )
+            return False
+        return True
+
+    async def release_voice_seconds(self, user: User, seconds: int) -> None:
+        """归还预占（正常与异常路径都调）；Redis fail-open 下静默跳过。"""
+        await redis_client.decr_by_floor_zero(
+            self._voice_inflight_key(user.id), max(1, math.ceil(seconds)), fail_open=True
         )
 
     async def mood_analysis_quota(self, db: AsyncSession, user: User) -> dict:

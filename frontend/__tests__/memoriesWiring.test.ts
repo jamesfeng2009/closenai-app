@@ -167,7 +167,7 @@ describe('③ 界面上两条入口都在，且口径不是「点了就算存上
   });
 
   it('提交后回读列表，绝不乐观插一条（判重命中时后端压根没新建）', () => {
-    expect(src).toContain('await load();');
+    expect(src).toContain('await load(true);');
     expect(src).not.toMatch(/\.\.\.prev,\s*\n?\s*(created|memory|item)/);
     expect(src).not.toMatch(/setMemories\(\(prev\) => \[[\s\S]{0,40}content/);
   });

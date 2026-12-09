@@ -691,6 +691,10 @@ SOURCE_DELETED_ROUTING_KEY = "source.deleted"
 SOURCE_DELETED_MESSAGE_TYPE = "source_deleted"
 SOURCE_DELETED_QUEUE = "go.source.deleted"
 SOURCE_DELETED_CONSUMER = "go.core.source"
+# Q9 revision-scoped lifecycle intents share the source queue/consumer but use
+# a distinct routing key/message type and a strict six-field body.
+SOURCE_LIFECYCLE_ROUTING_KEY = "source.lifecycle_changed"
+SOURCE_LIFECYCLE_MESSAGE_TYPE = "source_lifecycle_changed"
 
 #: 事件体的四个键＝对侧 ``sourceDeletedBody`` 的 json tag（少一键多一键都会撞上
 #: ``DisallowUnknownFields``，而那一撞是永久拒绝：字节进 DLQ，账面停在翻转前）。

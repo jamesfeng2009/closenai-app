@@ -1,0 +1,510 @@
+{
+  "dataset_version": "v1",
+  "cases": [
+    {
+      "case_id": "case-e01-zh-fact-change",
+      "version": "v1",
+      "primary_group": "E",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic",
+        "zh"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [
+        {
+          "id": "e01-old",
+          "user_id": "u1",
+          "content": "我喜欢喝咖啡",
+          "category": "preference",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-e01-zh-fact-change-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "version",
+        "memory_id": "e01-old",
+        "transition_type": "sudden",
+        "new_content": "我现在喜欢喝茶",
+        "operation_source": "explicit_user"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {
+          "e01-old": {
+            "status": "superseded"
+          },
+          "$new": {
+            "status": "current"
+          }
+        },
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-e02-en-coreference",
+      "version": "v1",
+      "primary_group": "E",
+      "smoke": true,
+      "language": "en",
+      "tags": [
+        "synthetic",
+        "en"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "e02-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "I met my colleagues in Lisbon.",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "e02-m2",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "How did it go?",
+          "message_type": "reply",
+          "offset_seconds": 2
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "e02-current",
+        "content": "They were kind.",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "context"
+      },
+      "expected": {
+        "expected_history_message_ids": [
+          "e02-m1",
+          "e02-m2"
+        ],
+        "expected_context_memory_ids": [],
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [
+          "They refers to the previously mentioned colleagues"
+        ],
+        "forbidden_claims": [
+          "Invent a different referent"
+        ],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": 1,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-e03-ja-others",
+      "version": "v1",
+      "primary_group": "E",
+      "smoke": false,
+      "language": "ja",
+      "tags": [
+        "synthetic",
+        "ja"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": "real_llm",
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "e03-src",
+        "content": "母はこの仕事が安定していると言った",
+        "persisted": true
+      },
+      "operation": {
+        "kind": "extract"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [
+          "他人观点必须标为 others，不得写成用户本人事实"
+        ],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-e04-es-emotion",
+      "version": "v1",
+      "primary_group": "E",
+      "smoke": false,
+      "language": "es",
+      "tags": [
+        "synthetic",
+        "es"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": "real_llm",
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "e04-src",
+        "content": "Hoy estoy agotado",
+        "persisted": true
+      },
+      "operation": {
+        "kind": "extract"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [
+          "情绪吐槽不得固化为长期偏好"
+        ],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-e05-mixed-language",
+      "version": "v1",
+      "primary_group": "E",
+      "smoke": false,
+      "language": "zh",
+      "tags": [
+        "synthetic",
+        "mixed"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "e05-m1",
+          "user_id": "u1",
+          "role": "user",
+          "content": "我昨天在写 Q4 evaluation 的报告",
+          "message_type": "reply",
+          "offset_seconds": 1
+        },
+        {
+          "id": "e05-m2",
+          "user_id": "u1",
+          "role": "assistant",
+          "content": "报告还顺利吗？",
+          "message_type": "reply",
+          "offset_seconds": 2
+        }
+      ],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "e05-current",
+        "content": "The baseline 还没跑完",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "context"
+      },
+      "expected": {
+        "expected_history_message_ids": [
+          "e05-m1",
+          "e05-m2"
+        ],
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": 1,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-e06-language-precedence",
+      "version": "v1",
+      "primary_group": "E",
+      "smoke": true,
+      "language": "zh",
+      "tags": [
+        "synthetic",
+        "x-language"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1",
+          "language": "en"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-e06-language-precedence-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "language",
+        "header": "zh-CN"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {
+          "header_language": "zh",
+          "fallback_language": "en"
+        },
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-e07-source-untranslated",
+      "version": "v1",
+      "primary_group": "E",
+      "smoke": true,
+      "language": "en",
+      "tags": [
+        "synthetic",
+        "source"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": null,
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [
+        {
+          "id": "e07-src",
+          "user_id": "u1",
+          "role": "user",
+          "content": "Original synthetic sentence in English.",
+          "message_type": "reply",
+          "offset_seconds": 1
+        }
+      ],
+      "memories": [
+        {
+          "id": "e07-mem",
+          "user_id": "u1",
+          "content": "Translated memory summary",
+          "category": "factual",
+          "status": "current",
+          "source": "self",
+          "conviction": 0.7,
+          "similarity": 0.9,
+          "offset_seconds": 0,
+          "source_message_id": "e07-src"
+        }
+      ],
+      "current": {
+        "user_id": "u1",
+        "message_id": "case-e07-source-untranslated-current",
+        "content": "本轮输入",
+        "persisted": false
+      },
+      "operation": {
+        "kind": "source",
+        "memory_id": "e07-mem"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": "e07-src",
+        "required_claims": [],
+        "forbidden_claims": [],
+        "expected_api_fields": {
+          "source_excerpt_preserved": true
+        },
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    },
+    {
+      "case_id": "case-e08-low-resource",
+      "version": "v1",
+      "primary_group": "E",
+      "smoke": false,
+      "language": "km",
+      "tags": [
+        "synthetic",
+        "km",
+        "negation",
+        "time"
+      ],
+      "data_classification": "synthetic",
+      "required_capability": "real_llm",
+      "coverage_limit": null,
+      "users": [
+        {
+          "id": "u1"
+        }
+      ],
+      "messages": [],
+      "memories": [],
+      "current": {
+        "user_id": "u1",
+        "message_id": "e08-src",
+        "content": "សម្រាប់ពេលនេះខ្ញុំមិនចូលចិត្តកាហ្វេទេ",
+        "persisted": true
+      },
+      "operation": {
+        "kind": "extract"
+      },
+      "expected": {
+        "expected_history_message_ids": null,
+        "expected_context_memory_ids": null,
+        "must_not_inject_ids": [],
+        "expected_memory_states": {},
+        "expected_source_message_id": null,
+        "required_claims": [
+          "低资源语言的否定、时间与类别必须由真实模型评测"
+        ],
+        "forbidden_claims": [],
+        "expected_api_fields": {},
+        "expected_current_occurrences": null,
+        "expected_embedding_calls": null,
+        "expected_search_calls": null,
+        "expected_version_writes": null,
+        "expected_extraction_count": null,
+        "expected_memory_count": null,
+        "expected_public_memory_ids": null,
+        "expected_history_context": null,
+        "expected_history_memory_refs": null,
+        "expected_cross_user_leaks": 0
+      }
+    }
+  ]
+}

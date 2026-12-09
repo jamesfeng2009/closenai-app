@@ -19,6 +19,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/jamesfeng2009/closenai-app/go-core/internal/domain"
@@ -41,8 +42,25 @@ func (s *Server) handleMemoriesList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	category := queryString(r, "category")
+	includeArchived, verr := queryBool(r, "include_archived", false)
+	if verr != nil {
+		writeJSONError(w, r, verr.AsError())
+		return
+	}
 
-	rows, err := s.batch6.Memories.MemoryList(r.Context(), userID, limit, category)
+	var rows []domain.MemoryRow
+	var err error
+	if archiveStore, ok := s.batch6.Memories.(ArchiveAwareMemoryStore); ok {
+		rows, err = archiveStore.MemoryListIncludingArchived(
+			r.Context(), userID, limit, category, includeArchived,
+		)
+	} else if includeArchived {
+		// 未实现归档查询的旧 store/fake 无法证明包含归档，不能静默返回默认列表。
+		writeDBError(w, r, errors.New("memory store does not support include_archived"))
+		return
+	} else {
+		rows, err = s.batch6.Memories.MemoryList(r.Context(), userID, limit, category)
+	}
 	if err != nil {
 		writeDBError(w, r, err)
 		return

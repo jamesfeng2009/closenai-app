@@ -33,6 +33,12 @@ GO_TABLES = {
     if inspect.isclass(v) and hasattr(v, "__tablename__")
 }
 
+# Q6/Q9 迁移期共享写面：不是 canonical 的 Go 唯一写入口，也不再是 py-api 单写。
+# 新增共享表必须同时给出 Python/Go 对等事务与 revision 语义，并在此显式登记。
+SHARED_WRITERS = {"memories", "memory_audit_events", "source_event_outbox"}
+# Go-owned non-canonical projections (Python only reads/deletes during purge).
+GO_PROJECTION_TABLES = {"source_lifecycle_state"}
+
 PURGE_KEYS = {key for _model, key in PURGE_TARGETS}
 EXPORT_KEYS = {key for _model, key in export_targets()}
 # 台账应当覆盖的全集：删除清单 ∪ 豁免 ∪ 导出排除（inbox_messages 这类两边都不进的也在这里）
@@ -93,7 +99,11 @@ def test_doc_matches_code_both_ways():
         f"未登记={sorted(EXPECTED - documented)} 台账里代码没有={sorted(documented - EXPECTED)}"
     )
     for name, (source, delete_policy, export_policy) in sorted(rows.items()):
-        want_source = "go-core" if name in GO_TABLES else "py-api"
+        want_source = (
+            "py-api + go-core" if name in SHARED_WRITERS
+            else "go-core" if name in GO_TABLES or name in GO_PROJECTION_TABLES
+            else "py-api"
+        )
         assert source == want_source, f"{name} 来源列={source}，代码里它是 {want_source} 写的"
         want_delete = "✅" if name in PURGE_KEYS else ("豁免" if name in PURGE_EXEMPT_TABLES else "❌")
         assert delete_policy == want_delete, (

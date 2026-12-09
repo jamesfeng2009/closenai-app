@@ -2,7 +2,8 @@
 中间件与全局异常处理。
 
 包含：
-- TraceIdMiddleware：请求入口生成/透传 trace_id，写回响应头，并设置 contextvar
+- TraceIdMiddleware：请求入口生成/透传 trace_id，写回响应头；消毒 X-Client-Platform
+  并写入日志上下文；两者都设置 contextvar
 - 全局异常处理器：统一把异常转换为 {code, message, data, trace_id, user_id} 响应
 
 中间件注册顺序：TraceIdMiddleware 必须在最外层（最先执行），保证后续日志都有 trace_id。
@@ -22,6 +23,7 @@ from backend.core.errors import AppException, ErrorCode
 from backend.core.logging import (
     TRACE_SHAPE,
     get_logger,
+    set_platform,
     set_trace_id,
     set_user_id,
     log_app_exception,
@@ -32,12 +34,25 @@ logger = get_logger("closenai.middleware")
 # 透传 header 名（客户端可携带 X-Request-Id 或 X-Trace-Id）
 TRACE_HEADER = "X-Trace-Id"
 
+# 平台标识 header：客户端显式声明 ios / android / web，服务端不靠 UA 猜端。
+CLIENT_PLATFORM_HEADER = "X-Client-Platform"
+KNOWN_PLATFORMS = frozenset({"ios", "android", "web"})
+
 
 def sanitize_trace_id(raw: str | None) -> str:
     """合规值逐字放行，其余（缺失/超长/控制字符）一律返回空串，由调用方重生成。"""
     if raw is not None and TRACE_SHAPE.fullmatch(raw):
         return raw
     return ""
+
+
+def sanitize_platform(raw: str | None) -> str:
+    """只接受枚举值；缺失、大小写变体或任意字符串一律归为 unknown。
+
+    与 User-Agent 不同，这里不解析、不做前缀匹配：口径必须是三选一加 unknown，
+    否则 `iOS` / `ios ` / `ios/18.0` 会各自成为一格，统计直接失真。
+    """
+    return raw if raw in KNOWN_PLATFORMS else "unknown"
 
 
 class TraceIdMiddleware(BaseHTTPMiddleware):
@@ -48,6 +63,8 @@ class TraceIdMiddleware(BaseHTTPMiddleware):
     ) -> Response:
         trace_id = sanitize_trace_id(request.headers.get(TRACE_HEADER)) or str(uuid.uuid4())
         set_trace_id(trace_id)
+        # 平台只进日志上下文，不回显响应头：客户端声明不是服务端事实。
+        set_platform(sanitize_platform(request.headers.get(CLIENT_PLATFORM_HEADER)))
         # 在【外层 context】解析并设置 user_id，保证成功与异常路径日志都能透传
         set_user_id(resolve_user_id_from_request(request))
         response_body = await call_next(request)

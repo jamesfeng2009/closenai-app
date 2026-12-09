@@ -12,6 +12,7 @@ import * as SecureStore from 'expo-secure-store';
 import i18n from '../i18n';
 import { newTraceId } from '../utils/traceId';
 import { noteLastTrace } from './monitoring';
+import { CLIENT_PLATFORM } from './clientContext';
 import { clearPendingReferral, peekPendingReferral } from './referral';
 import type {
   ChatStreamRequest, ChatHistoryItem, ChatMessageBatchItem, SSEEvent,
@@ -187,16 +188,21 @@ export class ApiError extends Error {
   }
 }
 
-// 动态请求头：Content-Type + 语言透传（X-Language）+ 鉴权（Authorization Bearer）
+// 动态请求头：Content-Type + 语言透传（X-Language）+ 平台标识（X-Client-Platform）
+// + trace + 鉴权（Authorization Bearer）
 // 后端按「X-Language header → users.language → en」优先级解析 LLM 回复语言
-function getHeaders(): Record<string, string> {
+// X-Client-Platform 由客户端常量声明，服务端白名单消毒后写入日志上下文；不靠 UA 猜端。
+export function getHeaders(isFormData = false): Record<string, string> {
   // 批 T-D：每请求一个新 trace id（生成形状保证能被服务端 T-8 消毒闸原样放行）。
   // 落进 monitoring 的「最近一次」只为崩溃上报关联，只存内存。
   const traceId = newTraceId();
   noteLastTrace(traceId);
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    // 语音 B / T60：multipart 请求绝不能带这个头——boundary 由 fetch 自动生成，
+    // 写死 application/json 会让服务端 multipart 解析直接失败。
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     'X-Language': (i18n.language || 'en').slice(0, 2),
+    'X-Client-Platform': CLIENT_PLATFORM,
     'X-Trace-Id': traceId,
   };
   if (accessToken) {
@@ -262,10 +268,15 @@ type RequestOptions = RequestInit & { binary?: boolean };
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { binary: wantsBinary, ...fetchOptions } = options;
+  const isFormData =
+    typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData;
   const doRequest = (): Promise<Response> =>
     fetch(`${API_BASE}${path}`, {
       ...fetchOptions,
-      headers: { ...getHeaders(), ...(fetchOptions.headers as Record<string, string> | undefined) },
+      headers: {
+        ...getHeaders(isFormData),
+        ...(fetchOptions.headers as Record<string, string> | undefined),
+      },
     });
 
   let res: Response;
@@ -355,7 +366,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 export function streamChat(
   requestBody: ChatStreamRequest,
   onToken: (token: string) => void,
-  onDone: () => void,
+  onDone: (done?: { assistant_message_id?: string | null }) => void,
   onError: (error: string, code?: number) => void,
   onMemoryContext?: (memories: SSEEvent['memories']) => void,
 ): () => void {
@@ -395,7 +406,7 @@ export function streamChat(
           onMemoryContext?.(event.memories);
           break;
         case 'done':
-          finish(onDone);
+          finish(() => onDone({ assistant_message_id: event.assistant_message_id ?? null }));
           break;
         case 'error':
           finish(() => onError(event.message || i18n.t('errors.unknown'), event.code));
@@ -993,8 +1004,9 @@ export async function setConsentPurpose(
 
 // ═══ Memory (P0-F02) ═══
 
-export async function listMemories(limit: number = 50): Promise<Memory[]> {
-  return request<Memory[]>(`/memories?limit=${limit}`);
+export async function listMemories(limit: number = 50, includeArchived = false): Promise<Memory[]> {
+  const archived = includeArchived ? '&include_archived=true' : '';
+  return request<Memory[]>(`/memories?limit=${limit}${archived}`);
 }
 
 /**
@@ -1018,6 +1030,56 @@ export async function createMemory(input: {
 
 export async function getMemory(memoryId: string): Promise<Memory> {
   return request<Memory>(`/memories/${memoryId}`);
+}
+
+/** Incremental memory feed. Null cursor starts a full sync; pages are revision ordered. */
+export async function getMemoryChanges(
+  cursor?: string | null,
+  limit = 100,
+): Promise<import('./memorySync').MemoryChangePage> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (cursor) query.set('cursor', cursor);
+  return request<import('./memorySync').MemoryChangePage>(`/memories/changes?${query}`);
+}
+
+/** Replace validity/scope; omitted/null timestamps clear them. */
+export async function setMemoryValidity(
+  memoryId: string,
+  input: {
+    valid_from?: string | null;
+    valid_to?: string | null;
+    scope_type?: string;
+    scope_id?: string | null;
+  },
+): Promise<Memory> {
+  return request<Memory>(`/memories/${encodeURIComponent(memoryId)}/validity`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      valid_from: input.valid_from ?? null,
+      valid_to: input.valid_to ?? null,
+      scope_type: input.scope_type ?? 'global',
+      scope_id: input.scope_id ?? null,
+    }),
+  });
+}
+
+/** 只控制后续对话注入；停用不删除记忆，也不影响用户主动搜索/回看。 */
+export async function setMemoryInjectEnabled(
+  memoryId: string,
+  injectEnabled: boolean,
+): Promise<Memory> {
+  return request<Memory>(`/memories/${encodeURIComponent(memoryId)}/usage`, {
+    method: 'PATCH',
+    body: JSON.stringify({ inject_enabled: injectEnabled }),
+  });
+}
+
+/** 归档只退出日常列表/自动注入；记录仍可查看、搜索、导出和恢复。 */
+export async function setMemoryArchived(memoryId: string, archived: boolean): Promise<Memory> {
+  return request<Memory>(`/memories/${encodeURIComponent(memoryId)}/archive`, {
+    method: 'PATCH',
+    body: JSON.stringify({ archived }),
+  });
 }
 
 /**
@@ -1306,6 +1368,14 @@ export async function postAnalyticsBatch(
   return request<AnalyticsBatchResponse>('/analytics/batch', {
     method: 'POST',
     body: JSON.stringify({ events } satisfies AnalyticsBatchPayload),
+  });
+}
+
+/** 语音 B / T60：multipart 上传音频；header 由 request() 按 FormData 形态自动处理。 */
+export async function transcribeVoice(form: FormData): Promise<{ text: string; seconds: number }> {
+  return request<{ text: string; seconds: number }>('/voice/transcribe', {
+    method: 'POST',
+    body: form,
   });
 }
 

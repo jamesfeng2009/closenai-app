@@ -17,7 +17,7 @@ from backend.database import Base
 
 
 class ConsentPurpose(str, enum.Enum):
-    """六种用途（Baseline §14.2）。值即落库串，改值等于造新台账，只能新增不能改。"""
+    """七种用途（Baseline §14.2 六项 + 语音 B / B04-1）。值即落库串，改值等于造新台账，只能新增不能改。"""
 
     CORE_SERVICE = "core_service"          # 提供核心服务（随注册自动同意，撤回即注销口径）
     AI_PROCESSING = "ai_processing"        # AI 处理个人数据 ↔ users.ai_consent
@@ -25,13 +25,14 @@ class ConsentPurpose(str, enum.Enum):
     ANALYTICS = "analytics"                # 匿名行为分析 ↔ users.analytics_consent
     DATA_EXPORT = "data_export"            # 通用数据导出（T1-01）
     MODEL_TRAINING = "model_training"      # 用我的数据训练模型（默认不提供，B-06）
+    VOICE_PROCESSING = "voice_processing"  # 音频上传转写（声纹级数据，独立开关，无布尔位）
 
 
 # 落库值集合（顺序即 API 展示顺序，也是闸门逐值对账的清单）
 CONSENT_PURPOSES: tuple[str, ...] = tuple(p.value for p in ConsentPurpose)
 
 # 同意文案的版本号：文案改了就要 +1，用户对新版本重新表态（老版本的行保留）。
-CONSENT_TEXT_VERSION = "v1"
+CONSENT_TEXT_VERSION = "v2"  # 2026-12-09：新增 voice_processing，文案变更，所有用途需重新表态
 
 # purpose → users 表兼容布尔位（双写目标）。None 表示该项没有布尔位可回写。
 PURPOSE_LINKED_FLAGS: dict[str, str | None] = {
@@ -41,6 +42,8 @@ PURPOSE_LINKED_FLAGS: dict[str, str | None] = {
     ConsentPurpose.ANALYTICS.value: "analytics_consent",
     ConsentPurpose.DATA_EXPORT.value: None,
     ConsentPurpose.MODEL_TRAINING.value: None,
+    # 语音同意刻意没有兼容布尔位：不复用 ai_consent，否则「想打字」就得同意处理声纹。
+    ConsentPurpose.VOICE_PROCESSING.value: None,
 }
 
 

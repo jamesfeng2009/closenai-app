@@ -300,10 +300,11 @@ def test_snapshot_is_reproducible_from_the_alembic_chain():
     pg_test_url(purpose="T6-03 快照可复现，需要在一次性库上重跑 alembic + pg_dump")
     args = [sys.executable, str(EXPORTER), "--check"]
     docker = os.environ.get("SCHEMA_EXPORT_DOCKER", "")
-    if shutil.which("pg_dump") is None:
-        if not docker:
-            pytest.skip("pg_dump 不在 PATH 且未给 SCHEMA_EXPORT_DOCKER：本条按「未跑」记 skip")
+    if docker:
+        # 显式指定容器时必须优先：宿主机可能装着与 PG16 不兼容/产生额外选项的 pg_dump。
         args += ["--docker", docker]
+    elif shutil.which("pg_dump") is None:
+        pytest.skip("pg_dump 不在 PATH 且未给 SCHEMA_EXPORT_DOCKER：本条按「未跑」记 skip")
     proc = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=900)
     assert proc.returncode == 0, (
         f"快照不可复现（exit={proc.returncode}）：\n{proc.stdout}\n{proc.stderr}")
@@ -368,7 +369,7 @@ def test_alive_tests_do_not_pin_the_alembic_head_literal():
     from backend.core.alembic_chain import head_revision, versions_on_disk
 
     canonical_path = ROOT / "backend" / "tests" / "test_canonical_schema.py"
-    anchor = re.search(r'CHAT_CLIENT_ID_REVISION = "([0-9a-f]{12})"',
+    anchor = re.search(r'Q_MEMORY_LIFECYCLE_REVISION = "([0-9a-f]{12})"',
                        canonical_path.read_text(encoding="utf-8"))
     assert anchor, "链形状闸里那个 head 锚点不见了：它现在是全套闸里唯一保留字面量的那一张"
     assert anchor.group(1) == head_revision(), (

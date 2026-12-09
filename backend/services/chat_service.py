@@ -16,6 +16,7 @@ from backend.database import SessionLocal
 from backend.models.schemas import ChatStreamRequest
 from backend.repositories import chat_repository, user_repository
 from backend.services.message_generator import message_generator
+from backend.services.memory_extraction_job_service import enqueue_for_message
 from backend.services.quota_service import quota_service
 
 logger = logging.getLogger("closenai.chat")
@@ -28,7 +29,8 @@ class ChatService:
         content: str,
         message_type: str,
         client_message_id: str | None = None,
-    ) -> None:
+        language: str = "en",
+    ) -> str:
         """阶段一（独立短事务，持有用户行锁）：配额检查 + 扣减 + 写入用户消息 → commit 释放锁。
 
         B6 说明：拆事务是为避免 FOR UPDATE 行锁横跨 LLM 流式生成（3-10s）阻塞同用户
@@ -56,7 +58,7 @@ class ChatService:
                 # client_message_id 与离线补投共用：同一句话两条路只落一行。
                 # 带 id 时走幂等写入——客户端重试 SSE 不会因为撞唯一索引变成 500。
                 if client_message_id:
-                    _, created = await chat_repository.create_from_client(
+                    current_message, created = await chat_repository.create_from_client(
                         session,
                         user_id,
                         client_message_id,
@@ -64,13 +66,23 @@ class ChatService:
                         message_type=message_type,
                     )
                 else:
-                    await chat_repository.create(
+                    current_message = await chat_repository.create(
                         session, user_id, "user", content, message_type=message_type
                     )
                     created = True
                 if created:
                     await user_repository.increment_chat_count(session, user_id)
+                # Same transaction as the user row.  For an idempotent replay this
+                # is a no-op returning the existing unique job.
+                await enqueue_for_message(
+                    session,
+                    user_id=user_id,
+                    message=current_message,
+                    language=language,
+                )
+                current_message_id = current_message.id
                 await session.commit()
+                return current_message_id
             except Exception:
                 await session.rollback()
                 raise
@@ -107,15 +119,49 @@ class ChatService:
         """
         async with SessionLocal() as session:
             try:
-                memories = await message_generator.get_memory_context(session, user_id, content)
-                if memories:
-                    yield "memory", memories[:3]
-                async for text in message_generator.generate_chat_stream(
+                # RPC 不写用户消息。无 client_message_id 时只能接受「最近一条
+                # reply 用户消息恰好等于当前输入」这一强证据；若最近一行是旧
+                # 同文消息但其后已有 assistant 回复，它绝不是本轮，不能排除。
+                latest = await chat_repository.get_latest_reply_message(session, user_id)
+                current = (
+                    latest
+                    if latest is not None
+                    and latest.role == "user"
+                    and latest.content == content
+                    else None
+                )
+                exclude_id = current.id if current else None
+                if current is not None:
+                    # RPC historically does not persist the user turn itself.  For
+                    # a row it can positively identify, durably ensure its job now
+                    # (separate commit so a later stream failure cannot remove it).
+                    # An unpersisted input has no verified source ID and is not
+                    # guessed into a job.
+                    try:
+                        await enqueue_for_message(
+                            session, user_id=user_id, message=current, language=language
+                        )
+                        await session.commit()
+                    except Exception as exc:  # noqa: BLE001 - extraction never blocks tokens
+                        logger.warning(
+                            "RPC extraction job enqueue failed user=%s error=%s",
+                            user_id, type(exc).__name__,
+                        )
+                        await session.rollback()
+                context = await message_generator.assemble_chat_context(
+                    session,
+                    user_id,
+                    content,
+                    current_message_id=exclude_id,
+                )
+                if context.memories:
+                    yield "memory", context.memory_event_payload()
+                async for text in message_generator.emit_chat_tokens(
                     db=session,
                     user_id=user_id,
                     user_input=content,
-                    message_type=message_type,
                     language=language,
+                    context=context,
                 ):
                     yield "token", text
                 await session.commit()

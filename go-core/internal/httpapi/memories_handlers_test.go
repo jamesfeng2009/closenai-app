@@ -18,29 +18,47 @@ import (
 	"time"
 
 	"github.com/jamesfeng2009/closenai-app/go-core/internal/domain"
+	"github.com/jamesfeng2009/closenai-app/go-core/internal/store"
 )
 
 type memoryFakeStore struct {
-	listRows   []domain.MemoryRow
-	listErr    error
-	detailRow  domain.MemoryRow
-	detailFnd  bool
-	detailErr  error
-	seenLimit  int64
-	seenCat    string
-	seenCatSet bool
-	seenID     string
-	seenUser   string
-	calls      int
+	listRows      []domain.MemoryRow
+	listErr       error
+	detailRow     domain.MemoryRow
+	detailFnd     bool
+	detailErr     error
+	seenLimit     int64
+	seenCat       string
+	seenCatSet    bool
+	seenID        string
+	seenUser      string
+	seenArchived  bool
+	calls         int
+	lifecycleRow  domain.MemoryRow
+	lifecycleFnd  bool
+	lifecycleErr  error
+	lastOp        string
+	changePage    store.MemoryChangePage
+	changeErr     error
+	seenCursor    string
+	validityFrom  *time.Time
+	validityTo    *time.Time
+	validityScope string
 }
 
-func (f *memoryFakeStore) MemoryList(_ context.Context, userID string,
+func (f *memoryFakeStore) MemoryList(ctx context.Context, userID string,
 	limit int64, category string) ([]domain.MemoryRow, error) {
+	return f.MemoryListIncludingArchived(ctx, userID, limit, category, false)
+}
+
+func (f *memoryFakeStore) MemoryListIncludingArchived(_ context.Context, userID string,
+	limit int64, category string, includeArchived bool) ([]domain.MemoryRow, error) {
 	f.calls++
 	f.seenUser = userID
 	f.seenLimit = limit
 	f.seenCat = category
 	f.seenCatSet = true
+	f.seenArchived = includeArchived
 	if f.listRows != nil {
 		return f.listRows, f.listErr
 	}
@@ -53,6 +71,32 @@ func (f *memoryFakeStore) MemoryByID(_ context.Context, memoryID,
 	f.seenID = memoryID
 	f.seenUser = userID
 	return f.detailRow, f.detailFnd, f.detailErr
+}
+
+func (f *memoryFakeStore) ListMemoryChanges(_ context.Context, userID, cursor string, limit int) (store.MemoryChangePage, error) {
+	f.calls++
+	f.seenUser = userID
+	f.seenCursor = cursor
+	f.seenLimit = int64(limit)
+	return f.changePage, f.changeErr
+}
+
+func (f *memoryFakeStore) ChangeMemoryInjection(_ context.Context, _, _ string, enabled bool, _, _ string) (domain.MemoryRow, bool, error) {
+	f.lastOp = "inject"
+	return f.lifecycleRow, f.lifecycleFnd, f.lifecycleErr
+}
+
+func (f *memoryFakeStore) ChangeMemoryArchived(_ context.Context, _, _ string, archived bool, _, _ string) (domain.MemoryRow, bool, error) {
+	f.lastOp = "archive"
+	return f.lifecycleRow, f.lifecycleFnd, f.lifecycleErr
+}
+
+func (f *memoryFakeStore) ChangeMemoryValidity(_ context.Context, _, _ string, from, to *time.Time, scopeType, _ string, _, _ string) (domain.MemoryRow, bool, error) {
+	f.lastOp = "validity"
+	f.validityFrom = from
+	f.validityTo = to
+	f.validityScope = scopeType
+	return f.lifecycleRow, f.lifecycleFnd, f.lifecycleErr
 }
 
 func newBatch6Server(t *testing.T, store *memoryFakeStore) *Server {
@@ -82,12 +126,58 @@ func mustBatch6OK(t *testing.T, srv *Server, path string) string {
 	return body
 }
 
-// memoryRowJSON 是 MemoryResponse 的一个行体：13 键的书写序就是 schemas.py:49-63
-// 的声明序，`similarity`/`regressed` 恒为 null/false 且排在 labels **之前**。
+func TestMemoryLifecycleRoutesAndValidation(t *testing.T) {
+	store := &memoryFakeStore{
+		lifecycleFnd: true,
+		lifecycleRow: domain.MemoryRow{
+			ID: "m-life", UserID: "n8-user", Content: "活着", Category: "preference",
+			Status: "current", Source: "self", InjectEnabled: false, Revision: 2,
+			ScopeType: "global", CreatedAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+		},
+	}
+	srv := newBatch6Server(t, store)
+	patch := func(path, body string, authed bool) (int, string) {
+		r := httptest.NewRequest("PATCH", path, strings.NewReader(body))
+		if authed {
+			r.Header.Set("X-User-Id", "n8-user")
+		}
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, r)
+		return rec.Code, rec.Body.String()
+	}
+	if code, body := patch("/api/v1/memories/m-life/usage", `{"inject_enabled":true}`, false); code != 200 {
+		// Development deliberately resolves anonymous just like Python; the fake
+		// owns no per-user filtering here. Production missing-token 401 is covered
+		// by the auth middleware suite, not this route-specific test.
+		t.Fatalf("anonymous development request status=%d body=%s found=%v op=%s", code, body, store.lifecycleFnd, store.lastOp)
+	}
+	if code, body := patch("/api/v1/memories/m-life/usage", `{}`, true); code != 400 {
+		t.Fatalf("missing inject_enabled status=%d body=%s", code, body)
+	}
+	if code, body := patch("/api/v1/memories/m-life/usage", `{"inject_enabled":false}`, true); code != 200 || !strings.Contains(body, `"revision":2`) {
+		t.Fatalf("usage status=%d body=%s", code, body)
+	}
+	if store.lastOp != "inject" {
+		t.Fatalf("lastOp=%s", store.lastOp)
+	}
+	if code, body := patch("/api/v1/memories/m-life/archive", `{"archived":true}`, true); code != 200 {
+		t.Fatalf("archive status=%d body=%s", code, body)
+	}
+	if store.lastOp != "archive" {
+		t.Fatalf("lastOp=%s", store.lastOp)
+	}
+	store.lifecycleFnd = false
+	if code, _ := patch("/api/v1/memories/other/usage", `{"inject_enabled":true}`, true); code != 404 {
+		t.Fatalf("foreign/missing memory status=%d, want 404", code)
+	}
+}
+
+// memoryRowJSON 是 MemoryResponse 的一个行体：键序＝schemas.py 的声明序，
+// `similarity`/`regressed` 恒为 null/false，Q5/Q6/Q10 字段从行数据读取。
 func TestMemoriesListRowBytes(t *testing.T) {
 	rows := []domain.MemoryRow{{
 		ID: "m-0", UserID: "n8-user", Content: "我讨厌临时会议", Category: "values",
-		Status: "current", Source: "self", Conviction: 0.0,
+		Status: "current", Source: "self", Conviction: 0.0, InjectEnabled: true,
 		CreatedAt: time.Date(2026, 10, 12, 3, 0, 0, 0, time.UTC),
 		Labels:    `{"labels": ["commitment"]}`,
 	}}
@@ -97,7 +187,11 @@ func TestMemoriesListRowBytes(t *testing.T) {
 		`"content":"我讨厌临时会议","category":"values","status":"current","source":"self",` +
 		`"conviction":0.0,"created_at":"2026-10-12T03:00:00Z",` +
 		`"superseded_at":null,"transition_reason":null,` +
-		`"similarity":null,"regressed":false,"labels":["commitment"]}],` +
+		`"similarity":null,"regressed":false,"labels":["commitment"],` +
+		`"inject_enabled":true,"source_message_id":null,"source_excerpt":null,` +
+		`"occurred_at":null,"archived_at":null,"revision":1,"predicate":null,` +
+		`"fact_type":null,"valid_from":null,"valid_to":null,` +
+		`"scope_type":"global","scope_id":null}],` +
 		`"trace_id":"trace-test","user_id":"n8-user"}`
 	if got != want {
 		t.Fatalf("行字节 =\n %s\n期望\n %s", got, want)
@@ -195,6 +289,34 @@ func TestMemoryDetailDoesNotFilterStatus(t *testing.T) {
 	}
 }
 
+// Q5/Q6/Q10：false、来源 ID/原文、发生与归档时间都必须按行输出；
+// 不能因为 Python 模型默认 inject_enabled=true 就在 Go 里恒写 true。
+func TestMemoryDetailControlAndSourceFields(t *testing.T) {
+	store := &memoryFakeStore{detailFnd: true, detailRow: domain.MemoryRow{
+		ID: "m-q6", UserID: "n8-user", Content: "c", Category: "goal", Status: "current",
+		Source: "self", Conviction: 0.5, InjectEnabled: false,
+		CreatedAt:          time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+		HasSourceMessageID: true, SourceMessageID: "u-source",
+		HasSourceExcerpt: true, SourceExcerpt: "  我原话\n第二行  ",
+		HasOccurredAt: true, OccurredAt: time.Date(2026, 11, 30, 8, 0, 0, 0, time.UTC),
+		HasArchivedAt: true, ArchivedAt: time.Date(2026, 12, 7, 8, 0, 0, 0, time.UTC),
+	}}
+	srv := newBatch6Server(t, store)
+	got := mustBatch6OK(t, srv, "/api/v1/memories/m-q6")
+	for _, want := range []string{
+		`"inject_enabled":false`,
+		`"source_message_id":"u-source"`,
+		`"source_excerpt":"  我原话\n第二行  "`,
+		`"occurred_at":"2026-11-30T08:00:00Z"`,
+		`"archived_at":"2026-12-07T08:00:00Z"`,
+		`"regressed":false`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("缺少 %s：%s", want, got)
+		}
+	}
+}
+
 // 不存在与「这是别人的 id」在 service 层都退化成同一个 None（WHERE 就带 user_id），
 // 所以两侧必须是**同一份字节**——回 403 或给两条文案等于让端点变成 id 枚举 oracle。
 func TestMemoryDetailAbsentAndForeignAreSameBytes(t *testing.T) {
@@ -276,6 +398,39 @@ func TestMemoriesLimitAndCategoryPassedThrough(t *testing.T) {
 	}
 }
 
+func TestMemoriesIncludeArchivedBoolContract(t *testing.T) {
+	for _, c := range []struct {
+		path string
+		want bool
+	}{
+		{"/api/v1/memories", false},
+		{"/api/v1/memories?include_archived=false", false},
+		{"/api/v1/memories?include_archived=true", true},
+		{"/api/v1/memories?include_archived=yes", true},
+		{"/api/v1/memories?include_archived=0", false},
+		{"/api/v1/memories?include_archived=true&include_archived=false", false},
+	} {
+		store := &memoryFakeStore{}
+		srv := newBatch6Server(t, store)
+		mustBatch6OK(t, srv, c.path)
+		if store.seenArchived != c.want {
+			t.Errorf("%s：includeArchived=%v，期望 %v", c.path, store.seenArchived, c.want)
+		}
+	}
+	for _, raw := range []string{"", "abc", "2", "%20true"} {
+		store := &memoryFakeStore{}
+		srv := newBatch6Server(t, store)
+		code, body := doBatch6(t, srv, "/api/v1/memories?include_archived="+raw)
+		if code != 400 || !strings.Contains(body, `"type":"bool_parsing"`) ||
+			!strings.Contains(body, `"loc":["query","include_archived"]`) {
+			t.Errorf("include_archived=%q ⇒ %d %s；期望 400/bool_parsing", raw, code, body)
+		}
+		if store.calls != 0 {
+			t.Errorf("include_archived=%q 校验失败仍读库", raw)
+		}
+	}
+}
+
 func TestMemoriesStoreErrorIsEnvelope50003(t *testing.T) {
 	boom := errors.New("库断了")
 	cases := []struct {
@@ -327,5 +482,82 @@ func assertLabels(t *testing.T, raw, want string) {
 	}
 	if got != want {
 		t.Errorf("labels=%q ⇒ %s；期望 %s", raw, got, want)
+	}
+}
+
+func TestMemoryChangesRoutePreservesTombstoneAndCursorContract(t *testing.T) {
+	cursor := "next-cursor"
+	store := &memoryFakeStore{changePage: store.MemoryChangePage{
+		Items: []store.MemoryChangeRow{
+			{ID: "m-live", Revision: 2, UpdatedAt: time.Date(2026, 12, 8, 1, 2, 3, 456000000, time.UTC), Memory: domain.MemoryRow{
+				ID: "m-live", Content: "visible", Category: "preference", Status: "current",
+				Source: "self", InjectEnabled: true, Revision: 2, ScopeType: "global",
+				CreatedAt: time.Date(2026, 12, 8, 1, 2, 3, 0, time.UTC),
+			}},
+			{ID: "m-gone", Revision: 3, Deleted: true, UpdatedAt: time.Date(2026, 12, 8, 1, 2, 4, 0, time.UTC)},
+		},
+		NextCursor: &cursor,
+	}}
+	srv := newBatch6Server(t, store)
+	req := httptest.NewRequest("GET", "/api/v1/memories/changes?cursor=abc&limit=2", nil)
+	req.Header.Set("X-User-Id", "n8-user")
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`"updated_at":"2026-12-08T01:02:03.456000Z"`,
+		`"id":"m-gone","revision":3,"updated_at":"2026-12-08T01:02:04Z","deleted":true,"memory":null`,
+		`"next_cursor":"next-cursor","has_more":false,"full_refresh_required":false`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s\nbody=%s", want, body)
+		}
+	}
+	if store.seenCursor != "abc" || store.seenLimit != 2 {
+		t.Fatalf("cursor=%q limit=%d", store.seenCursor, store.seenLimit)
+	}
+	req = httptest.NewRequest("GET", "/api/v1/memories/changes?limit=201", nil)
+	rec = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != 400 {
+		t.Fatalf("limit=201 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestMemoryValidityRouteUsesFullReplacementSemantics(t *testing.T) {
+	fake := &memoryFakeStore{
+		lifecycleFnd: true,
+		lifecycleRow: domain.MemoryRow{
+			ID: "m-validity", UserID: "n8-user", Content: "visible", Category: "preference",
+			Status: "current", Source: "self", InjectEnabled: true, Revision: 2,
+			ScopeType: "work", ScopeID: "project-1", HasScopeID: true,
+			CreatedAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+		},
+	}
+	srv := newBatch6Server(t, fake)
+	req := httptest.NewRequest("PATCH", "/api/v1/memories/m-validity/validity", strings.NewReader(
+		`{"valid_from":"2026-12-01T00:00:00Z","valid_to":"2026-12-31T00:00:00Z","scope_type":"work","scope_id":"project-1"}`))
+	req.Header.Set("X-User-Id", "n8-user")
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != 200 || fake.lastOp != "validity" || fake.validityScope != "work" || fake.validityFrom == nil || fake.validityTo == nil {
+		t.Fatalf("status=%d body=%s op=%s scope=%q from=%v to=%v", rec.Code, rec.Body.String(), fake.lastOp, fake.validityScope, fake.validityFrom, fake.validityTo)
+	}
+	req = httptest.NewRequest("PATCH", "/api/v1/memories/m-validity/validity", strings.NewReader(`{"scope_type":"global"}`))
+	req.Header.Set("X-User-Id", "n8-user")
+	rec = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != 200 || fake.validityFrom != nil || fake.validityTo != nil || fake.validityScope != "global" {
+		t.Fatalf("omitted validity must clear: status=%d from=%v to=%v scope=%q body=%s", rec.Code, fake.validityFrom, fake.validityTo, fake.validityScope, rec.Body.String())
+	}
+	req = httptest.NewRequest("PATCH", "/api/v1/memories/m-validity/validity", strings.NewReader(
+		`{"valid_from":"2026-12-31T00:00:00Z","valid_to":"2026-12-01T00:00:00Z","scope_type":"global"}`))
+	rec = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != 400 {
+		t.Fatalf("reversed range status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }

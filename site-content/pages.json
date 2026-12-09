@@ -42,7 +42,7 @@
       "testimonials": [],
       "evidence": [
         {"claim": "Insights are stored as their own entity, not as chat copy.", "ref": "backend/models/canonical.py:357", "date": "2026-11-02"},
-        {"claim": "Every insight carries evidence rows you can expand.", "ref": "backend/models/canonical.py:399", "date": "2026-11-02"},
+        {"claim": "Every insight carries evidence rows you can expand.", "ref": "backend/models/canonical.py:403", "date": "2026-11-02"},
         {"claim": "The memory screen shows your own sentences, not a rewrite.", "ref": "frontend/src/screens/MemoriesScreen.tsx:127", "date": "2026-11-02"}
       ]
     },
@@ -106,7 +106,7 @@
       "author": "ClosenAI Growth (GROWTH)",
       "testimonials": [],
       "evidence": [
-        {"claim": "Insights are linked to the evidence rows that produced them.", "ref": "backend/models/canonical.py:399", "date": "2026-11-02"},
+        {"claim": "Insights are linked to the evidence rows that produced them.", "ref": "backend/models/canonical.py:403", "date": "2026-11-02"},
         {"claim": "The reflection prompt library is 30 entries grouped by function.", "ref": "backend/content/reflection_prompts.json:37", "date": "2026-11-01"}
       ]
     },
@@ -170,7 +170,7 @@
       "author": "ClosenAI Growth (GROWTH)",
       "testimonials": [],
       "evidence": [
-        {"claim": "Outcome entities carry a status and a result field.", "ref": "backend/models/canonical.py:505", "date": "2026-11-02"},
+        {"claim": "Outcome entities carry a status and a result field.", "ref": "backend/models/canonical.py:504", "date": "2026-11-02"},
         {"claim": "Growth records render as revisit items in the app.", "ref": "frontend/src/screens/GrowthRecordsScreen.tsx:66", "date": "2026-11-02"}
       ]
     }

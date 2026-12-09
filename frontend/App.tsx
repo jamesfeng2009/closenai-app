@@ -79,7 +79,8 @@ export type RootStackParamList = {
   ForgotPassword: undefined;
   Personality: undefined;
   Paywall: undefined;
-  Memories: undefined;
+  // Q8d：从聊天「本次参考」定位某条记忆；不传则直接打开列表。
+  Memories: { initialMemoryId?: string } | undefined;
   RelationshipTimeline: undefined;
   GrowthRecords: undefined;
   // 回忆卡走第四模板时带 memory_id；不传即三张性格名片
