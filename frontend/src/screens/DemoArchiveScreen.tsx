@@ -65,10 +65,10 @@ export default function DemoArchiveScreen({ onClose }: { onClose: () => void }) 
   const { stats } = archive;
 
   return (
-    <View style={styles.container}>
+    <View testID="screen-demo" style={styles.container}>
       {/* 顶部：演示模式徽章 + 返回。徽章常驻，滚动时也不会被划走 */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={back} activeOpacity={0.7}>
+        <TouchableOpacity testID="demo-back" style={styles.backBtn} onPress={back} activeOpacity={0.7}>
           <Text style={styles.backText}>‹ {t('demo.back')}</Text>
         </TouchableOpacity>
         <View style={styles.badge}>
@@ -77,6 +77,7 @@ export default function DemoArchiveScreen({ onClose }: { onClose: () => void }) 
       </View>
 
       <ScrollView
+        testID="demo-scroll"
         contentContainerStyle={[styles.content, centeredContent]}
         onScroll={onScroll}
         scrollEventThrottle={16}

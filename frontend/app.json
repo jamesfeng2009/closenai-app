@@ -34,6 +34,7 @@
       "expo-apple-authentication",
       "expo-notifications",
       "./plugins/withCocoaPodsMirror.js",
+      "./plugins/withIOSUITests.js",
       ["expo-audio", {
         "microphonePermission": "ClosenAI 需要麦克风权限，把你说的话转成文字。录音只用于转写，不会保存。",
         "recordAudioAndroid": true

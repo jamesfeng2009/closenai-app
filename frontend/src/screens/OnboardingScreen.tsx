@@ -176,10 +176,10 @@ export default function OnboardingScreen({ onComplete }: { onComplete: () => voi
 
   if (step === 1) {
     return (
-      <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.container}>
-        <ScrollView contentContainerStyle={[styles.content, centeredContent]}>
+      <SafeAreaView testID="screen-onboarding" edges={['top', 'left', 'right', 'bottom']} style={styles.container}>
+        <ScrollView testID="onboarding-scroll" contentContainerStyle={[styles.content, centeredContent]}>
           <StepDots step={1} />
-          <Text style={styles.tagline}>{t('onboarding.step1Tagline')}</Text>
+          <Text testID="onboarding-title" style={styles.tagline}>{t('onboarding.step1Tagline')}</Text>
 
           <View style={styles.featureList}>
             {features.map((f) => (
@@ -193,12 +193,12 @@ export default function OnboardingScreen({ onComplete }: { onComplete: () => voi
             ))}
           </View>
 
-          <TouchableOpacity style={styles.primaryBtn} onPress={() => setStep(2)}>
+          <TouchableOpacity testID="onboarding-start" style={styles.primaryBtn} onPress={() => setStep(2)}>
             <Text style={styles.primaryBtnText}>{t('onboarding.startRecording')}</Text>
           </TouchableOpacity>
 
           {/* 演示档案入口（P1-1）：次级样式，不抢「开始记录」主 CTA */}
-          <TouchableOpacity style={styles.demoEntry} onPress={openDemo}>
+          <TouchableOpacity testID="onboarding-demo-entry" style={styles.demoEntry} onPress={openDemo}>
             <Text style={styles.demoEntryText}>{t('onboarding.demoEntry')}</Text>
           </TouchableOpacity>
 

@@ -41,6 +41,9 @@ web-build/
 # 需要改原生配置时改 app.json / plugin 或写 config plugin。
 frontend/ios/
 frontend/android/
+# Native UI run bundles contain logs/screenshots from synthetic fixtures; keep
+# selected reviewed baselines under artifacts/ios-ui/baselines, not every run.
+frontend/artifacts/ios-ui/runs/
 *.tsbuildinfo
 npm-debug.*
 yarn-error.log

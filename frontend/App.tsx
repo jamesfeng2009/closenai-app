@@ -5,6 +5,8 @@ import {
   StyleSheet,
   ActivityIndicator,
   AppState,
+  LogBox,
+  Settings,
   View,
   type AppStateStatus,
 } from 'react-native';
@@ -57,6 +59,11 @@ import { AuthProvider } from './src/context/AuthContext';
 import CrashBoundary from './src/components/CrashBoundary';
 
 const ONBOARDED_KEY = '@closenai/onboarded';
+
+const uiTestFlag = Settings.get('uiTest');
+if (__DEV__ && (uiTestFlag === true || uiTestFlag === 'YES' || uiTestFlag === '1')) {
+  LogBox.ignoreAllLogs();
+}
 
 /** 四边都吃：Duo 内屏的侧边 rail 属于 left/right inset，RN 自带 SafeAreaView 管不到。 */
 const SAFE_EDGES: Edge[] = ['top', 'right', 'bottom', 'left'];
@@ -257,7 +264,7 @@ function AppRoot() {
     return (
       <SafeAreaView edges={SAFE_EDGES} style={styles.container}>
         <StatusBar style="light" />
-        <ActivityIndicator color={Colors.gold400} style={styles.loading} />
+        <ActivityIndicator testID="app-loading" color={Colors.gold400} style={styles.loading} />
       </SafeAreaView>
     );
   }
