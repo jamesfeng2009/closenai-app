@@ -301,7 +301,7 @@ def test_snapshot_is_reproducible_from_the_alembic_chain():
     args = [sys.executable, str(EXPORTER), "--check"]
     docker = os.environ.get("SCHEMA_EXPORT_DOCKER", "")
     if docker:
-        # 显式指定容器时必须优先：宿主机可能装着与 PG16 不兼容/产生额外选项的 pg_dump。
+        # 显式指定容器时必须优先：宿主机 pg_dump 的大版本/输出选项可能与 PG18 不同。
         args += ["--docker", docker]
     elif shutil.which("pg_dump") is None:
         pytest.skip("pg_dump 不在 PATH 且未给 SCHEMA_EXPORT_DOCKER：本条按「未跑」记 skip")

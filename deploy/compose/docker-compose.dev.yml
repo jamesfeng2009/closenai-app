@@ -30,9 +30,11 @@ x-py-image: &py-build
 services:
   postgres:
     # pgvector 官方镜像＝postgres 加 vector 扩展；alembic 首条迁移就 CREATE EXTENSION vector，
-    # 裸 postgres:16 会在 migrate 处 FeatureNotSupported（2026-10-18 实测）。
-    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg16}
+    # 裸 postgres 会在 migrate 处 FeatureNotSupported（2026-10-18 实测）。
+    # PG18 官方镜像可能使用版本化 PGDATA；固定回统一挂载点，避免数据落在持久卷之外。
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg18}
     environment:
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_DB: closenai
       POSTGRES_USER: closenai
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-closenai-dev-only}

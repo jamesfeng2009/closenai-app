@@ -3,6 +3,6 @@
 -- Written by scripts/export_pg_schema.py; compared byte-for-byte by
 -- go-core/db/schema/drift_test.go and backend/tests/test_pg_schema_snapshot.py.
 
-08e2b17ff4e7c1cf1969838acb52d5e02a4cd3337295e86d9579dfeb84ebed64  0001_legacy_auth.sql
-1fc7e6cd248de3d29dabdfc6d9ba28556e017979ccbed30f554d035bf1d521fd  0002_canonical_runtime.sql
-4cc5b0625d035162d61f5fdf9d0081a65771144f343207b2f0c5ad5527e29312  0003_outbox_messages.sql
+09b3f603913b5cb550c3bee4c5b216a2d619c6ef5efd30f2d7901489cdfc52af  0001_legacy_auth.sql
+8faf59dcc41ee74088b6f972c8dff096dd1150b81f92150fd3603cb8d15ff541  0002_canonical_runtime.sql
+487375dd6bd1b66ce15c935321293db9a53a344eb885257e61c9abff53f49b48  0003_outbox_messages.sql

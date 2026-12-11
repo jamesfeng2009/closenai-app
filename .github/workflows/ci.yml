@@ -28,8 +28,8 @@ jobs:
     services:
       postgres:
         # pgvector 官方镜像：alembic 首条迁移就 CREATE EXTENSION vector（2026-10-18 本机
-        # 实测裸 postgres:16 在 migrate 处 FeatureNotSupported）。
-        image: pgvector/pgvector:pg16
+        # 实测裸 postgres 会在 migrate 处 FeatureNotSupported）。
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -240,7 +240,7 @@ jobs:
     services:
       postgres:
         # pgvector：alembic 首条迁移就 CREATE EXTENSION vector（同 backend 作业的理由）。
-        image: pgvector/pgvector:pg16
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]

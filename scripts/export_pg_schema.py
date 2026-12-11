@@ -271,7 +271,7 @@ def header(src: Source, tables: tuple[str, ...], captured: str, head: str,
     owner = (f"-- Table list derived from alembic {migration} (_TABLES)."
              if migration else f"-- Legacy whitelist: {LEGACY_OWNERS}.")
     return f"""{DO_NOT_EDIT}
--- Provenance: pg_dump of the PostgreSQL 16 database produced by `alembic upgrade head`
+-- Provenance: pg_dump of the PostgreSQL 18 database produced by `alembic upgrade head`
 --   source: {src.note}
 --   command: {command_note(src, tables)}
 --   captured: {captured}; alembic head revision {head}
